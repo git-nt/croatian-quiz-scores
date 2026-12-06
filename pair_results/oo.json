@@ -14,5 +14,13 @@
       {"rank": 2, "players": ["Šime Gverić", "Domagoj Pozderac"]},
       {"rank": 3, "players": ["Lovro Marinović", "Stipe Vukšić"]}
     ]
+  },
+  {
+    "year": 2026,
+    "podium": [
+      {"rank": 1, "players": ["Domagoj Pozderac", "Šime Gverić"]},
+      {"rank": 2, "players": ["Ivan Andonov", "Ivan Jurić"]},
+      {"rank": 3, "players": ["Filip Znaor", "Ante Uzelac"]}
+    ]
   }
 ]
