@@ -14,5 +14,13 @@
       {"rank": 2, "team": "Pita od bakelita", "members": ["Borko Barić", "Ivan Jurić", "Mario Kovač", "Dražen Nemet"]},
       {"rank": 3, "team": "KviZDe", "members": ["Dragan Gulam", "Lovro Jurišić", "Duško Lakić", "Roko Sven Surać"]}
     ]
+  },
+  {
+    "year": 2026,
+    "podium": [
+      {"rank": 1, "team": "kbc sir", "members": ["Šime Gverić", "Mateja Iveta", "Domagoj Pozderac", "Neven Trgovec"]},
+      {"rank": 2, "team": "Pita od bakelita", "members": ["Borko Barić", "Ivan Jurić", "Mario Kovač", "Dražen Nemet"]},
+      {"rank": 3, "team": "Guns of Brixton", "members": ["Ivan Andonov", "Milan Dobrić", "Stefan Grnčarski", "Sara Lukač"]}
+    ]
   }
 ]
