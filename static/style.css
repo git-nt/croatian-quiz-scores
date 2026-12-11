@@ -18,6 +18,64 @@
   --finalist-bg-hover: rgba(37, 99, 235, 0.16);
 }
 
+/* Head-to-head comparison */
+.h2h { --h2h-a: #1e3a5f; --h2h-b: #a53d33; max-width: 40rem; margin-inline: auto; }
+.h2h-heading { margin: 0.6rem 0 1.8rem; }
+.h2h-heading h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0.2rem 0 0.5rem; letter-spacing: -0.04em; }
+.h2h-heading > p:last-child { color: var(--muted); margin: 0; }
+.h2h-controls, .h2h-scoreboard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem; }
+.h2h-pickers { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 1rem; }
+.h2h-picker { min-width: 0; text-align: left; }
+.h2h-picker > label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--h2h-a); }
+.h2h-picker:last-child > label { color: var(--h2h-b); }
+.h2h-picker .player-combobox-field { min-width: 0; }
+.h2h-versus { color: var(--muted); padding-bottom: 0.65rem; font-style: italic; }
+.h2h-filters { margin-top: 1.75rem; }
+.h2h :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.h2h-scoreboard { max-width: 31rem; margin: 1.5rem auto 0; padding: 1rem 1.4rem; }
+.h2h-scoreline { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; }
+.h2h-side { display: flex; flex-direction: column; align-items: center; }
+.h2h-side a { color: inherit; font-weight: 600; min-height: 3em; display: flex; align-items: center; }
+.h2h-side-a { color: var(--h2h-a); }
+.h2h-side-b { color: var(--h2h-b); }
+.h2h-side > strong { font-size: clamp(3rem, 8vw, 4.5rem); font-variant-numeric: tabular-nums; line-height: 1.2; letter-spacing: -0.05em; }
+.h2h-side > span, .h2h-ties p { font-size: 0.78rem; color: var(--muted); }
+.h2h-ties > span { font-size: 2rem; color: #9ca3af; }
+.h2h-ties p { margin: 0.4rem 0 0; }
+.h2h-bar { display: flex; height: 7px; background: #e5e7eb; border-radius: 20px; overflow: hidden; margin-top: 1.4rem; }
+#h2h-bar-a { background: var(--h2h-a); }
+#h2h-bar-b { background: var(--h2h-b); }
+#h2h-bar-ties { background: #b6bec9; }
+.h2h-history-heading { max-width: 31rem; margin: 1.8rem auto 0.8rem; text-align: center; }
+.h2h-history-heading h2 { font-size: 1.1rem; margin: 0; }
+.h2h-table-wrap { max-width: 31rem; margin-inline: auto; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+table.data.h2h-table { width: 100%; min-width: 26rem; table-layout: fixed; margin: 0; border: none; font-size: 0.85rem; }
+.h2h-table th:first-child { width: 42%; }
+.h2h-table thead th { white-space: normal; }
+.wrap .h2h-table td.h2h-placement, .wrap .h2h-table thead th:not(:first-child) { text-align: center; }
+.h2h-table tbody th { background: transparent; font-weight: 500; }
+.h2h-column-hint { display: block; font-size: 0.65rem; font-weight: 400; color: var(--muted); margin-top: 0.2rem; }
+.h2h-points { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.h2h-table td.h2h-better { background: #d7ecdc; }
+.h2h-rank { display: grid; grid-template-columns: 2.4rem 3.2rem; align-items: center; justify-content: center; gap: 0.3rem; min-height: 1.55rem; white-space: nowrap; }
+.h2h-rank-slot { display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.h2h-rank .h2h-points { text-align: left; }
+.h2h-table tbody tr { height: 2.5rem; }
+.h2h span.medal-chip { width: 1.4rem; height: 1.4rem; font-size: 0.75rem; }
+.h2h span.medal-chip.medal-1 { background: #f8e9ae; }
+.h2h span.medal-chip.medal-2 { background: #d9e0e8; }
+.h2h span.medal-chip.medal-3 { background: #efd1bd; }
+.h2h-empty { background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 2rem 1rem; color: var(--muted); }
+.h2h-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) {
+  .h2h-controls, .h2h-scoreboard { padding: 1rem; }
+  .h2h-pickers { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+  .h2h-versus { display: none; }
+  .h2h-scoreline { gap: 0.5rem; }
+  .h2h-side a { font-size: 0.85rem; min-height: 4.5em; }
+  .h2h-ties p { max-width: 5rem; }
+}
+
 * {
   box-sizing: border-box;
 }

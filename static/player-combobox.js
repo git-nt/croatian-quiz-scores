@@ -36,6 +36,7 @@
 
     var baseUrl = (root.getAttribute('data-base-url') || '').replace(/\/$/, '');
     var currentSlug = root.getAttribute('data-current-slug') || '';
+    var selectMode = root.hasAttribute('data-player-select');
     var input = root.querySelector('.player-combobox-input');
     var listEl = root.querySelector('.player-combobox-list');
     if (!input || !listEl) return;
@@ -46,8 +47,23 @@
 
     function go(slug) {
       if (!slug) return;
+      if (selectMode) {
+        var player = players.find(function (p) { return p.slug === slug; });
+        if (!player) return;
+        currentSlug = slug;
+        input.value = player.name;
+        closeList();
+        root.dispatchEvent(new CustomEvent('player-select', { detail: player }));
+        return;
+      }
       if (currentSlug && slug === currentSlug) return;
       window.location.href = baseUrl + '/players/' + encodeURIComponent(slug) + '/';
+    }
+
+    function closeList() {
+      listEl.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
     }
 
     /** Empty query → full list (like a native select). Otherwise substring filter. */
@@ -159,17 +175,18 @@
           go(matches[activeIndex].slug);
         }
       } else if (e.key === 'Escape') {
-        listEl.hidden = true;
-        input.setAttribute('aria-expanded', 'false');
-        input.removeAttribute('aria-activedescendant');
+        closeList();
+        if (selectMode) input.blur();
       }
     });
 
     input.addEventListener('blur', function () {
       blurTimer = setTimeout(function () {
-        listEl.hidden = true;
-        input.setAttribute('aria-expanded', 'false');
-        input.removeAttribute('aria-activedescendant');
+        closeList();
+        if (selectMode) {
+          var player = players.find(function (p) { return p.slug === currentSlug; });
+          input.value = player ? player.name : '';
+        }
       }, 180);
     });
   }
