@@ -407,6 +407,7 @@ def build(base_url: str = ""):
             "slug": player_slug(p.name),
             "results": {
                 key: {"rank": ed.rank, "points": parse_points(ed.total),
+                      "regular": parse_points(ed.regular),
                       "finalist": ed.is_finalist}
                 for key, ed in p.event_details.items()
             },
