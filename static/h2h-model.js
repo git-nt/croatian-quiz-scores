@@ -21,7 +21,19 @@
     return result;
   }
 
-  var api = { compare: compare };
+  function timeline(rows) {
+    var balance = 0;
+    var winsA = 0, winsB = 0;
+    // Comparison rows are newest first; the running record starts at the oldest.
+    return rows.slice().reverse().map(function (row) {
+      balance += row.winner === 'a' ? 1 : row.winner === 'b' ? -1 : 0;
+      if (row.winner === 'a') winsA++;
+      if (row.winner === 'b') winsB++;
+      return { row: row, balance: balance, winsA: winsA, winsB: winsB };
+    });
+  }
+
+  var api = { compare: compare, timeline: timeline };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HeadToHead = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

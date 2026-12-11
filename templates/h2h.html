@@ -60,6 +60,18 @@
       </div>
       <div class="h2h-bar" aria-hidden="true"><span id="h2h-bar-a"></span><span id="h2h-bar-ties"></span><span id="h2h-bar-b"></span></div>
     </section>
+    <section class="h2h-timeline" aria-labelledby="h2h-timeline-title">
+      <h2 id="h2h-timeline-title">Omjer kroz vrijeme</h2>
+      <div class="h2h-chart-legend"><span id="h2h-positive"></span><span id="h2h-negative"></span></div>
+      <div class="h2h-chart-canvas">
+        <canvas id="h2h-chart" role="img"></canvas>
+        <div class="h2h-chart-tooltip" id="h2h-chart-tooltip" hidden>
+          <div class="h2h-tooltip-title" id="h2h-tip-title"></div>
+          <div class="h2h-tooltip-row h2h-tooltip-a"><span id="h2h-tip-a"></span><strong id="h2h-tip-score-a"></strong></div>
+          <div class="h2h-tooltip-row h2h-tooltip-b"><span id="h2h-tip-b"></span><strong id="h2h-tip-score-b"></strong></div>
+        </div>
+      </div>
+    </section>
     <div class="h2h-history-heading"><h2>Rezultati po kvizu</h2></div>
     <div class="h2h-table-wrap" role="region" aria-label="Rezultati zajedničkih kvizova" tabindex="0">
       <table class="data h2h-table">
@@ -73,6 +85,7 @@
 </section>
 {% endblock %}
 {% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
 <script src="{{ static_url('h2h-model.js') }}" defer></script>
 <script src="{{ static_url('h2h.js') }}" defer></script>
 <script src="{{ static_url('player-combobox.js') }}" defer></script>

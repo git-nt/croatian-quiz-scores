@@ -37,6 +37,85 @@
   if (Number(from.value) > Number(to.value)) { var temp = from.value; from.value = to.value; to.value = temp; }
   var baseUrl = root.dataset.baseUrl;
   var format = new Intl.NumberFormat('hr-HR', { maximumFractionDigits: 2 });
+  var balanceChart = null;
+
+  function signed(value) { return value > 0 ? '+' + value : String(value); }
+
+  function renderTimeline(rows, a, b) {
+    var tooltip = document.getElementById('h2h-chart-tooltip');
+    tooltip.hidden = true;
+    if (balanceChart) { balanceChart.destroy(); balanceChart = null; }
+    if (!rows.length || !a || !b) return;
+    var points = [{ row: null, balance: 0, winsA: 0, winsB: 0 }].concat(HeadToHead.timeline(rows));
+    var canvas = document.getElementById('h2h-chart');
+    text('h2h-positive', '+ ' + a.name);
+    text('h2h-negative', '− ' + b.name);
+    function surname(name) { return name.split(/\s+/).slice(1).join(' ') || name; }
+    var sameSurname = surname(a.name) === surname(b.name);
+    text('h2h-tip-a', sameSurname ? a.name : surname(a.name));
+    text('h2h-tip-b', sameSurname ? b.name : surname(b.name));
+    canvas.setAttribute('aria-label', 'Međusobni omjer kroz vrijeme. Prvi igrač : drugi igrač. ' +
+      points.slice(1).map(function (point) { return point.row.event.label + ': ' + point.winsA + '–' + point.winsB; }).join('; '));
+    if (typeof Chart === 'undefined') return;
+    var blue = '#1e3a5f', red = '#a53d33';
+    balanceChart = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: points.map(function (point) { return point.row ? point.row.event.label : 'Početak'; }),
+        datasets: [{
+          data: points.map(function (point) { return point.balance; }),
+          borderColor: blue,
+          borderWidth: 2,
+          pointRadius: 3,
+          pointHoverRadius: 6,
+          pointHitRadius: 12,
+          pointBackgroundColor: points.map(function (point) { return point.balance < 0 ? red : point.balance > 0 ? blue : '#9ca3af'; }),
+          pointBorderColor: '#fff',
+          pointBorderWidth: 1,
+          tension: 0,
+          segment: { borderColor: function (ctx) { return ctx.p0.parsed.y < 0 && ctx.p1.parsed.y < 0 ? red : blue; } }
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { intersect: false, mode: 'index' },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { autoSkip: true, autoSkipPadding: 20, maxTicksLimit: 5, maxRotation: 0, font: { size: 10 }, callback: function (value) {
+              return points[value].row ? points[value].row.event.year : '';
+            } }
+          },
+          y: {
+            beginAtZero: true,
+            suggestedMin: -1,
+            suggestedMax: 1,
+            title: { display: true, text: 'Razlika u pobjedama', font: { size: 10 } },
+            ticks: { precision: 0, maxTicksLimit: 6, callback: signed },
+            grid: { color: function (ctx) { return ctx.tick.value === 0 ? '#9ca3af' : '#edf0f3'; },
+              lineWidth: function (ctx) { return ctx.tick.value === 0 ? 1.5 : 1; } }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: false, external: function (context) {
+            var model = context.tooltip;
+            if (!model.opacity || !model.dataPoints || !model.dataPoints.length) { tooltip.hidden = true; return; }
+            var point = points[model.dataPoints[0].dataIndex];
+            text('h2h-tip-title', point.row ? point.row.event.label : 'Početak');
+            text('h2h-tip-score-a', point.winsA);
+            text('h2h-tip-score-b', point.winsB);
+            tooltip.hidden = false;
+            var host = canvas.parentElement;
+            tooltip.style.left = Math.max(4, Math.min(model.caretX + 12, host.clientWidth - tooltip.offsetWidth - 4)) + 'px';
+            tooltip.style.top = Math.max(0, Math.min(model.caretY - tooltip.offsetHeight - 12, host.clientHeight - tooltip.offsetHeight)) + 'px';
+          } }
+        }
+      }
+    });
+  }
   var pickers = root.querySelectorAll('[data-player-select]');
   pickers.forEach(function (picker) {
     var player = bySlug.get(state[picker.dataset.side]);
@@ -103,12 +182,14 @@
     empty.textContent = state.a === state.b ? 'Odaberite dva različita igrača za usporedbu.' :
       'Nema kvizova na kojima su nastupila oba igrača za odabrane filtre.';
     document.getElementById('h2h-results').hidden = !result.rows.length;
+    renderTimeline(result.rows, a, b);
     var body = document.getElementById('h2h-history');
     body.replaceChildren();
     if (!a || !b) return;
     text('h2h-wins-a', result.winsA);
     text('h2h-wins-b', result.winsB);
     text('h2h-ties', result.ties);
+    document.getElementById('h2h-ties').parentElement.hidden = result.ties === 0;
     ['a', 'b'].forEach(function (side) {
       var player = side === 'a' ? a : b;
       var link = document.getElementById('h2h-name-' + side);
@@ -127,6 +208,7 @@
       eventCell.scope = 'row';
       var link = cell(eventCell, 'a', row.event.label);
       link.href = baseUrl + '/events/' + encodeURIComponent(row.event.key) + '/';
+      var mixedFinal = row.a.finalist !== row.b.finalist;
       ['a', 'b'].forEach(function (side) {
         var td = cell(tr, 'td');
         td.className = 'h2h-placement' + (row.winner === side ? ' h2h-better' : '');
@@ -143,9 +225,40 @@
         } else {
           cell(rankSlot, 'strong', '#' + rank);
         }
-        var points = cell(placement, 'span', '(' + (row[side].points === null ? '—' : format.format(row[side].points)) + ')');
+        var result = row[side];
+        var splitFinal = mixedFinal && result.finalist && result.regular != null && result.points != null;
+        var score = splitFinal ? result.regular : result.points;
+        var points = cell(placement, splitFinal ? 'button' : 'span');
         points.className = 'h2h-points';
-        points.title = 'Bodovi';
+        points.appendChild(document.createTextNode('(' + (score == null ? '—' : format.format(score))));
+        points.title = mixedFinal ? 'Bodovi osnovnog dijela; plasman je konačan' : 'Bodovi';
+        if (splitFinal) {
+          var finalPoints = result.points - result.regular;
+          cell(points, 'sup', '+' + format.format(finalPoints));
+          points.type = 'button';
+          points.classList.add('h2h-final-score');
+          var description = 'Osnovni dio: ' + format.format(score) + ' · Finale: ' + format.format(finalPoints) +
+            ' · Ukupno: ' + format.format(result.points) + ' · Konačni plasman: ' + rank + '.';
+          points.title = description;
+          points.setAttribute('aria-label', description);
+          var detail = cell(td, 'div');
+          detail.id = 'h2h-score-' + row.event.key + '-' + side;
+          detail.className = 'h2h-score-popover';
+          detail.setAttribute('popover', 'auto');
+          cell(detail, 'strong', 'Bodovi');
+          [['Osnovni dio', score], ['Finale', finalPoints], ['Ukupno', result.points], ['Konačni plasman', '#' + rank]].forEach(function (item) {
+            var line = cell(detail, 'div');
+            cell(line, 'span', item[0]);
+            cell(line, 'strong', typeof item[1] === 'number' ? format.format(item[1]) : item[1]);
+          });
+          points.setAttribute('popovertarget', detail.id);
+          points.addEventListener('click', function () {
+            var rect = points.getBoundingClientRect();
+            detail.style.left = Math.max(8, Math.min(window.innerWidth - 224, rect.right - 208)) + 'px';
+            detail.style.top = Math.min(window.innerHeight - 180, rect.bottom + 6) + 'px';
+          });
+        }
+        points.appendChild(document.createTextNode(')'));
       });
     });
     body.appendChild(fragment);
