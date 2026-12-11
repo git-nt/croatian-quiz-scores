@@ -54,9 +54,12 @@
   <div id="h2h-results" hidden>
     <section class="h2h-scoreboard" aria-label="Međusobni omjer">
       <div class="h2h-scoreline">
-        <div class="h2h-side h2h-side-a"><a id="h2h-name-a"></a><strong id="h2h-wins-a"></strong></div>
-        <div class="h2h-ties"><span aria-hidden="true">:</span><p><strong id="h2h-ties"></strong> neriješeno</p></div>
-        <div class="h2h-side h2h-side-b"><a id="h2h-name-b"></a><strong id="h2h-wins-b"></strong></div>
+        <a id="h2h-name-a" class="h2h-summary-name h2h-side-a"></a>
+        <strong id="h2h-wins-a" class="h2h-summary-value h2h-side-a"></strong>
+        <span class="h2h-summary-separator" aria-hidden="true">:</span>
+        <a id="h2h-name-b" class="h2h-summary-name h2h-side-b"></a>
+        <strong id="h2h-wins-b" class="h2h-summary-value h2h-side-b"></strong>
+        <p class="h2h-ties"><strong id="h2h-ties"></strong> neriješeno</p>
       </div>
       <div class="h2h-bar" aria-hidden="true"><span id="h2h-bar-a"></span><span id="h2h-bar-ties"></span><span id="h2h-bar-b"></span></div>
     </section>
