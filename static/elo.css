@@ -1,0 +1,39 @@
+.elo { width: 100%; max-width: 40rem; min-width: 0; margin-inline: auto; }
+.elo-heading h1 { font-size: 2.5rem; margin: 0.6rem 0 0.3rem; }
+.elo-heading p { color: var(--muted); margin: 0 0 1.6rem; }
+.elo-controls, .elo-history { padding: 1.1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.elo label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.4rem; }
+.elo select, #elo-search { width: 100%; min-width: 0; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+.elo-scrubber { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.7rem; }
+.elo-scrubber input { width: 100%; min-width: 0; accent-color: var(--medal-sub-accent); }
+.elo-scrubber button { flex-shrink: 0; width: 2rem; height: 2rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 1.2rem; cursor: pointer; }
+.elo-scrubber button:disabled { opacity: 0.35; cursor: default; }
+.elo-date { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.75rem; }
+.elo-table-controls { max-width: 20rem; margin: 1.2rem auto 0.8rem; }
+#elo-search { font-size: 0.85rem; }
+.elo-table-wrap { width: 100%; min-width: 0; max-width: 20rem; margin-inline: auto; max-height: 26rem; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.elo-table thead th { position: sticky; top: 0; z-index: 1; }
+table.data.elo-table { width: 100%; margin: 0; font-size: 0.85rem; table-layout: fixed; background: var(--surface); }
+.elo table.data.elo-table th { white-space: normal; }
+.elo-table th:first-child { width: 2.3rem; }
+.elo-table th:nth-child(2) { width: auto; }
+.elo-table th:nth-child(3) { width: 4rem; }
+.elo table.data.elo-table .elo-number, .elo table.data.elo-table th:not(:nth-child(2)) { text-align: center; font-variant-numeric: tabular-nums; }
+.elo-rating { font-weight: 700; }
+.elo-player-button { border: none; background: transparent; padding: 0; font: inherit; color: var(--link); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.elo-player-button:hover { text-decoration: underline; }
+.elo-selected td { background: #eaf0f8; }
+.elo-history { margin-top: 1.4rem; }
+.elo-history h2 { margin: 0 0 0.8rem; }
+.elo-chart { position: relative; min-width: 0; height: 220px; margin-top: 1rem; }
+.elo-method { margin-top: 1.4rem; text-align: left; color: var(--muted); font-size: 0.8rem; }
+.elo-method summary { color: var(--text); font-weight: 600; cursor: pointer; }
+.elo-notice { font-size: 0.85rem; color: var(--muted); }
+.elo :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .elo table.data.elo-table { font-size: 0.75rem; }
+  .elo table.data.elo-table th, .elo table.data.elo-table td { padding: 0.4rem 0.2rem; }
+  .elo table.data.elo-table th { font-size: 0.65rem; }
+  .elo-table th:first-child { width: 1.4rem; }
+  .elo-table th:nth-child(3) { width: 2.6rem; }
+}

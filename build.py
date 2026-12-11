@@ -407,6 +407,7 @@ def build(base_url: str = ""):
             "slug": player_slug(p.name),
             "results": {
                 key: {"rank": ed.rank, "points": parse_points(ed.total),
+                      "regular": parse_points(ed.regular),
                       "finalist": ed.is_finalist}
                 for key, ed in p.event_details.items()
             },
@@ -426,6 +427,35 @@ def build(base_url: str = ""):
         "player_options": [{"name": p["name"], "slug": p["slug"]} for p in h2h_players],
         "h2h_series": [s for s in SERIES if any(series_code_from_key(t.key) == s.code for t in data.tournaments)],
     })
+
+    # Ratings are fitted chronologically: later results never enter earlier snapshots.
+    from elo import calculate as calculate_elo, events_from_data
+    elo_result = calculate_elo(events_from_data(data, _event_dates))
+    elo_snapshots = [snapshot for snapshot in elo_result["snapshots"] if snapshot["complete"]]
+    elo_names = sorted({row["name"] for snapshot in elo_snapshots for row in snapshot["rows"]})
+    elo_ids = {name: i for i, name in enumerate(elo_names)}
+    elo_payload = {
+        "players": [{"name": name, "slug": player_slug(name)} for name in elo_names],
+        "snapshots": [{
+            "key": snapshot["key"],
+            "label": event_label(snapshot["key"], snapshot["label"]),
+            "date": snapshot["date"],
+            "activity_size": snapshot["activity_size"],
+            "activity_required": snapshot["activity_required"],
+            "rows": [[elo_ids[row["name"]], round(row["rating"], 1), round(row["change"], 1),
+                      row["events"], row["recent"], row["last"], round(row["penalty"], 1), row["status"]]
+                     for row in snapshot["rows"]],
+        } for snapshot in elo_snapshots],
+    }
+    elo_checks = []
+    for label, first, last in [("2014.–2023.", 2014, 2023), ("2024.–2026.", 2024, 2026)]:
+        checks = [check for check in elo_result["checks"] if first <= check["year"] <= last]
+        pairs = sum(check["pairs"] for check in checks)
+        top_pairs = sum(check["top_pairs"] for check in checks)
+        elo_checks.append({"label": label, "pairs": pairs,
+                           "accuracy": round(100 * sum(check["correct"] for check in checks) / pairs, 1) if pairs else None,
+                           "top_accuracy": round(100 * sum(check["top_correct"] for check in checks) / top_pairs, 1) if top_pairs else None})
+    write_page("elo", "elo.html", {"title": "ELO", "elo_data": elo_payload, "elo_checks": elo_checks})
 
     # ── Medals ──
     team_podiums_sorted = []

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ static_url('elo.css') }}" />{% endblock %}
+{% block body %}
+<section class="elo" data-base-url="{{ base_url }}">
+  <header class="elo-heading"><h1>ELO</h1><p>* Eksperimentalna komponenta</p></header>
+  <script type="application/json" id="elo-data">{{ elo_data | tojson }}</script>
+  <div class="elo-controls">
+    <label for="elo-event">Stanje nakon kviza</label>
+    <select id="elo-event">{% for snapshot in elo_data.snapshots %}<option value="{{ loop.index0 }}">{{ snapshot.label }}</option>{% endfor %}</select>
+    <div class="elo-scrubber"><button type="button" id="elo-prev" aria-label="Prethodni kviz">‹</button><input id="elo-step" type="range" min="0" max="{{ elo_data.snapshots | length - 1 }}" step="1" aria-label="Kviz kroz vrijeme" /><button type="button" id="elo-next" aria-label="Sljedeći kviz">›</button></div>
+    <p class="elo-date" id="elo-date"></p>
+  </div>
+  <div class="elo-table-controls">
+    <input type="search" id="elo-search" placeholder="Tražite igrača…" aria-label="Traži ELO listu" />
+  </div>
+  <p class="elo-notice" id="elo-empty" hidden></p>
+  <div class="elo-table-wrap"><table class="data elo-table"><thead><tr><th scope="col">#</th><th scope="col">Igrač</th><th scope="col">ELO</th></tr></thead><tbody id="elo-rows"></tbody></table></div>
+  <section class="elo-history" aria-labelledby="elo-history-title"><h2 id="elo-history-title">ELO kroz vrijeme</h2><label for="elo-player">Igrač</label><select id="elo-player">{% for player in elo_data.players %}<option value="{{ loop.index0 }}">{{ player.name }}</option>{% endfor %}</select><div class="elo-chart"><canvas id="elo-chart" role="img"></canvas></div></section>
+  <noscript>Za prikaz ELO liste uključite JavaScript.</noscript>
+</section>
+{% endblock %}
+{% block extra_scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script><script src="{{ static_url('elo.js') }}" defer></script>{% endblock %}

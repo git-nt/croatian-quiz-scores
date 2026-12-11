@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { compare } = require('../static/h2h-model.js');
+const { compare, timeline } = require('../static/h2h-model.js');
 
 const events = [
   { key: 'final2026', year: 2026, series: 'mmm', category: 'live' },
@@ -72,4 +72,20 @@ test('Open and HKS categories select only their individual quiz results', () => 
   const hks = compare(events, a, b, 2023, 2026, '', 'hks');
   assert.deepEqual(hks.rows.map(row => row.event.key), ['old2023']);
   assert.equal(compare(events, a, b, 2023, 2026, '', 'all').rows.length, 4);
+});
+test('timeline accumulates wins and losses oldest first, keeping ties flat', () => {
+  const result = compare(events, a, b, 2023, 2026);
+  const history = timeline(result.rows);
+  assert.deepEqual(history.map(point => point.row.event.key), ['old2023', 'missing2025', 'tie2025', 'final2026']);
+  assert.deepEqual(history.map(point => point.balance), [-1, 0, 0, -1]);
+  assert.deepEqual(history.map(point => [point.winsA, point.winsB]), [[0, 1], [1, 1], [1, 1], [1, 2]]);
+  assert.equal(history.at(-1).balance, result.winsA - result.winsB);
+  assert.equal(result.rows[0].event.key, 'final2026');
+});
+test('swapping players flips the timeline and filtering restarts its balance', () => {
+  const left = timeline(compare(events, a, b, 2023, 2026).rows);
+  const right = timeline(compare(events, b, a, 2023, 2026).rows);
+  assert.deepEqual(left.map(point => point.balance + 0), right.map(point => -point.balance + 0));
+  assert.deepEqual(timeline(compare(events, a, b, 2025, 2025).rows).map(point => point.balance), [1, 1]);
+  assert.deepEqual(timeline([]), []);
 });
