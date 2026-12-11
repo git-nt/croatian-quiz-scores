@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="h2h" data-h2h data-base-url="{{ base_url }}">
+  <header class="h2h-heading">
+    <h1>Međusobni omjer</h1>
+    <p>Samo kvizovi na kojima su nastupila oba igrača.</p>
+  </header>
+  <script type="application/json" id="h2h-data">{{ h2h_data | tojson }}</script>
+  <div class="h2h-controls">
+    <div class="h2h-pickers">
+      {% for side in ['a', 'b'] %}
+      <div class="h2h-picker">
+        <label for="h2h-{{ side }}">{{ 'Prvi' if side == 'a' else 'Drugi' }} igrač</label>
+        <div class="player-combobox" data-player-combobox data-player-select data-side="{{ side }}">
+          <script type="application/json" class="player-combobox-data">{{ player_options | tojson }}</script>
+          <div class="player-combobox-field">
+            <input id="h2h-{{ side }}" class="player-combobox-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Pretražite ime…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="h2h-{{ side }}-list" />
+            <ul id="h2h-{{ side }}-list" class="player-combobox-list" role="listbox" hidden></ul>
+          </div>
+        </div>
+      </div>
+      {% if loop.first %}<span class="h2h-versus" aria-hidden="true">vs</span>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="h2h-filters">
+    <div class="tab-bar medals-filter-tier-all" role="group" aria-label="Svi kvizovi">
+      <button type="button" class="tab-btn medals-btn-all active" data-h2h-category="all" aria-pressed="true">Sve</button>
+    </div>
+    <div class="tab-bar medals-filter-sub" role="group" aria-label="Vrsta kviza">
+      <button type="button" class="tab-btn medals-sub-cat" data-h2h-category="live" aria-pressed="false">Open kvizovi</button>
+      <button type="button" class="tab-btn medals-sub-cat" data-h2h-category="hks" aria-pressed="false">HKS</button>
+    </div>
+    <div class="pill-bar medals-filter-pills" id="h2h-series" role="group" aria-label="Filtriraj po kvizu" hidden>
+        <button type="button" class="pill-btn medals-pill-all active" data-h2h-series="" aria-pressed="true">Sve</button>
+        {% for s in h2h_series %}
+        <button type="button" class="pill-btn medals-pill-series" data-h2h-series="{{ s.code }}" data-category="{{ s.category }}" aria-pressed="false">{{ s.name }}</button>
+        {% endfor %}
+    </div>
+    <div class="medals-years" id="h2h-years">
+      <div class="year-range">
+        <span class="year-val" id="h2h-year-from"></span>
+        <div class="year-slider">
+          <div class="year-track"><div class="year-fill" id="h2h-year-fill"></div></div>
+          <input type="range" id="h2h-from" step="1" aria-label="Od godine" />
+          <input type="range" id="h2h-to" step="1" aria-label="Do godine" />
+        </div>
+        <span class="year-val" id="h2h-year-to"></span>
+        <button type="button" class="medals-years-reset" id="h2h-reset" title="Sve godine" aria-label="Sve godine" hidden>×</button>
+      </div>
+    </div>
+  </div>
+  <p id="h2h-empty" class="h2h-empty" role="status" hidden></p>
+  <div id="h2h-results" hidden>
+    <section class="h2h-scoreboard" aria-label="Međusobni omjer">
+      <div class="h2h-scoreline">
+        <div class="h2h-side h2h-side-a"><a id="h2h-name-a"></a><strong id="h2h-wins-a"></strong><span>Pobjede</span></div>
+        <div class="h2h-ties"><span aria-hidden="true">:</span><p><strong id="h2h-ties"></strong> neriješeno</p></div>
+        <div class="h2h-side h2h-side-b"><a id="h2h-name-b"></a><strong id="h2h-wins-b"></strong><span>Pobjede</span></div>
+      </div>
+      <div class="h2h-bar" aria-hidden="true"><span id="h2h-bar-a"></span><span id="h2h-bar-ties"></span><span id="h2h-bar-b"></span></div>
+    </section>
+    <div class="h2h-history-heading"><h2>Rezultati po kvizu</h2></div>
+    <div class="h2h-table-wrap" role="region" aria-label="Rezultati zajedničkih kvizova" tabindex="0">
+      <table class="data h2h-table">
+        <caption class="h2h-sr-only">Konačni plasmani i bodovi na zajedničkim kvizovima, od najnovijeg.</caption>
+        <thead><tr><th scope="col">Kviz</th><th scope="col"><span id="h2h-column-a"></span><span class="h2h-column-hint">Plasman (bodovi)</span></th><th scope="col"><span id="h2h-column-b"></span><span class="h2h-column-hint">Plasman (bodovi)</span></th></tr></thead>
+        <tbody id="h2h-history"></tbody>
+      </table>
+    </div>
+  </div>
+  <noscript><p>Za usporedbu igrača uključite JavaScript u pregledniku.</p></noscript>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ static_url('h2h-model.js') }}" defer></script>
+<script src="{{ static_url('h2h.js') }}" defer></script>
+<script src="{{ static_url('player-combobox.js') }}" defer></script>
+{% endblock %}

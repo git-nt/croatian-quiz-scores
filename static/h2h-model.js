@@ -1,0 +1,27 @@
+(function (root) {
+  'use strict';
+
+  function compare(events, a, b, from, to, series, category) {
+    var result = { rows: [], winsA: 0, winsB: 0, ties: 0 };
+    if (!a || !b || a.slug === b.slug) return result;
+    events.forEach(function (event) {
+      if (event.year === null || event.year < from || event.year > to) return;
+      if (series && event.series !== series) return;
+      if (category && category !== 'all' && event.category !== category) return;
+      var left = a.results[event.key];
+      var right = b.results[event.key];
+      if (!left || !right) return;
+      // Placement is authoritative, even when qualifying points suggest otherwise.
+      var winner = left.rank < right.rank ? 'a' : left.rank > right.rank ? 'b' : 'tie';
+      if (winner === 'a') result.winsA++;
+      else if (winner === 'b') result.winsB++;
+      else result.ties++;
+      result.rows.push({ event: event, a: left, b: right, winner: winner });
+    });
+    return result;
+  }
+
+  var api = { compare: compare };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.HeadToHead = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

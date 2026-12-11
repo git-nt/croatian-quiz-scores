@@ -21,6 +21,7 @@ from data import (
     blurb_for_key,
     load_ranking_data,
     medalists_by_event,
+    parse_points,
     series_code_from_key,
 )
 
@@ -397,6 +398,33 @@ def build(base_url: str = ""):
         "players": players_sorted,
         "player_options": player_options,
         "latest_events": latest_events,
+    })
+
+    # Individual results only: team/pair podiums are not complete attendance lists.
+    h2h_players = [
+        {
+            "name": p.name,
+            "slug": player_slug(p.name),
+            "results": {
+                key: {"rank": ed.rank, "points": parse_points(ed.total),
+                      "finalist": ed.is_finalist}
+                for key, ed in p.event_details.items()
+            },
+        }
+        for p in players_sorted
+    ]
+    write_page("h2h", "h2h.html", {
+        "title": "Međusobni omjer",
+        "h2h_data": {
+            "players": h2h_players,
+            "events": [{"key": t.key, "label": event_label(t.key, t.label),
+                        "series": series_code_from_key(t.key),
+                        "category": SERIES_BY_CODE[series_code_from_key(t.key)].category,
+                        "year": int(t.year) if t.year else None}
+                       for t in reversed(data.tournaments)],
+        },
+        "player_options": [{"name": p["name"], "slug": p["slug"]} for p in h2h_players],
+        "h2h_series": [s for s in SERIES if any(series_code_from_key(t.key) == s.code for t in data.tournaments)],
     })
 
     # ── Medals ──
