@@ -234,7 +234,7 @@
         points.title = mixedFinal ? 'Bodovi osnovnog dijela; plasman je konačan' : 'Bodovi';
         if (splitFinal) {
           var finalPoints = result.points - result.regular;
-          cell(points, 'sup', '+' + format.format(finalPoints));
+          cell(points, 'span', ' +' + format.format(finalPoints)).className = 'h2h-final-points';
           points.type = 'button';
           points.classList.add('h2h-final-score');
           var description = 'Osnovni dio: ' + format.format(score) + ' · Finale: ' + format.format(finalPoints) +
