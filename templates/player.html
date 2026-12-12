@@ -122,7 +122,7 @@
       {% elif c.state == "absent" %}
       <td class="tl-cell tl-absent"><a href="{{ base_url }}/events/{{ c.key }}/">—</a></td>
       {% else %}
-      <td class="tl-cell {{ c.css }}"><a href="{{ base_url }}/events/{{ c.key }}/">{{ c.rank }}</a></td>
+      <td class="tl-cell {{ c.css }}">{% include "_player_quiz_detail.html" %}</td>
       {% endif %}
       {% endfor %}
     </tr>
@@ -143,7 +143,7 @@
       {% elif c.state == "absent" %}
       <td class="tl-cell tl-absent"><a href="{{ base_url }}/events/{{ c.key }}/">—</a></td>
       {% else %}
-      <td class="tl-cell {{ c.css }}"><a href="{{ base_url }}/events/{{ c.key }}/">{{ c.rank }}</a></td>
+      <td class="tl-cell {{ c.css }}">{% include "_player_quiz_detail.html" %}</td>
       {% endif %}
       {% endfor %}
     </tr>
@@ -155,75 +155,6 @@
 
 {% else %}
 <p class="muted">Nema individualnih nastupa.</p>
-{% endif %}
-
-{% if history %}
-<h2>Individualni rezultati</h2>
-<p class="muted small">Samo kvizovi na kojima je igrač nastupio, poredani kronološki.</p>
-
-<div class="tabs" id="results-tabs">
-  <div class="results-filter-wrap">
-    <div class="results-tier-all">
-      <button class="results-btn results-btn-all active" data-tab="all">Sve</button>
-    </div>
-    <div class="results-tier-cats" id="results-tier-cats">
-      <button class="results-btn results-btn-cat" data-tab="live">Open kvizovi</button>
-      <button class="results-btn results-btn-cat" data-tab="hks">HKS</button>
-    </div>
-  </div>
-  <div class="pill-bar results-pill-bar" id="series-pills" hidden></div>
-  <div class="history-block">
-  <div class="legend" id="finalist-legend">
-    <span class="legend-item"><span class="legend-swatch rank-final"></span> finalist na open kvizu</span>
-  </div>
-  <div class="scroll-x">
-  <table class="data player-history">
-    <thead>
-      <tr>
-        <th rowspan="2">Kviz</th>
-        <th class="num" rowspan="2">Plasman</th>
-        <th class="num field-size-th" rowspan="2">Ukupno<br>igrača</th>
-        <th class="num th-group" colspan="2">Bodovi</th>
-      </tr>
-      <tr>
-        <th class="num th-sub">osnovni dio</th>
-        <th class="num th-sub col-final">osnovni dio + finale</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in history %}
-      {% set t = row.t %}
-      {% set ed = row.ed %}
-      <tr data-cat="{{ 'hks' if is_hks_event(t.key) else 'live' }}" data-series="{{ series_code_from_key(t.key) }}">
-        <td><a href="{{ base_url }}/events/{{ t.key }}/">{{ event_label(t.key, t.label) }}</a></td>
-        <td class="num {% if ed.rank == 1 %}rank-1{% elif ed.rank == 2 %}rank-2{% elif ed.rank == 3 %}rank-3{% elif ed.is_finalist %}rank-final{% endif %}">
-          {{ ed.rank }}
-        </td>
-        <td class="num field-size">{% if row.total_n %}{{ row.total_n }}{% else %}—{% endif %}</td>
-        <td class="num">{% if ed.is_finalist %}{{ ed.regular }}{% elif ed.total is not none %}{{ ed.total }}{% endif %}</td>
-        {% if is_hks_event(t.key) %}
-        <td class="num col-final cell-blank"></td>
-        {% else %}
-        <td class="num col-final">{% if ed.is_finalist %}{{ ed.total }}{% else %}—{% endif %}</td>
-        {% endif %}
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  <ul class="muted small series-key">
-  {%- for s in series if (s.code == "wqc" or s.code == "cro" or s.code == "ovako") and s.code != "ovako" and s.code != "oo" and s.name != s.blurb %}
-    <li>{{ s.name }} — {{ s.blurb }}</li>
-  {%- endfor %}
-  {%- for s in series if s.code != "wqc" and s.code != "cro" and s.code != "ovako" and s.code != "oo" and s.name != s.blurb %}
-    <li>{{ s.name }} — {{ s.blurb }}, {{s.location}}</li>
-  {%- endfor %}
-  {%- for s in series if s.code == "ovako" %}
-    <li>{{ s.name }} — {{ s.blurb }}</li>
-  {%- endfor %}
-  </ul>
-  </div>
-</div>
 {% endif %}
 
 {% if has_chart %}
@@ -250,7 +181,7 @@
 {% endif %}
 {% if opponent_data %}
 <section class="player-opponent-section" id="medusobni-omjeri">
-  <details id="player-opponents-panel">
+  <details id="player-opponents-panel" open>
     <summary>Međusobni omjeri</summary>
     {% include "_player_opponents.html" %}
   </details>
@@ -399,7 +330,7 @@
     });
   }
 
-  // Event-type / series filtering (mirrors the results table controls).
+  // Event-type and series filtering.
   const chartTabs = document.getElementById('chart-tabs');
   const chartPills = document.getElementById('chart-series-pills');
 
@@ -452,92 +383,7 @@
 })();
 </script>
 {% endif %}
-<script>
-(function () {
-  const tabs     = document.getElementById('results-tabs');
-  const pills    = document.getElementById('series-pills');
-  const finLegend = document.getElementById('finalist-legend');
-
-  function updateFinalistLegend(cat) {
-    if (finLegend) finLegend.style.display = (cat === 'hks') ? 'none' : '';
-  }
-
-  // Pretty labels for series codes
-  const seriesLabel = { sova:'SOVA', mmm:'MMM', oo:'Osijek Open', wqc:'WQC', cro:'Croatian Open', zimko:'ZIMKO', ovako:'OVaKO' };
-
-  function applyFilter(cat, series) {
-    tabs.querySelectorAll('tbody tr').forEach(function (row) {
-      const catMatch    = cat === 'all' || row.dataset.cat === cat;
-      const seriesMatch = !series || row.dataset.series === series;
-      row.hidden = !(catMatch && seriesMatch);
-    });
-    const hideFinal = cat === 'hks' || (series && tabs.querySelector('tr[data-series="' + series + '"]') && tabs.querySelector('tr[data-series="' + series + '"]').dataset.cat === 'hks');
-    tabs.querySelectorAll('.col-final').forEach(function (cell) {
-      cell.hidden = hideFinal;
-    });
-  }
-
-  function buildPills(cat) {
-    pills.innerHTML = '';
-    // Collect distinct series codes present for this cat
-    const seen = [];
-    tabs.querySelectorAll('tbody tr').forEach(function (row) {
-      if (row.dataset.cat === cat && !seen.includes(row.dataset.series)) {
-        seen.push(row.dataset.series);
-      }
-    });
-    if (seen.length <= 1) { pills.hidden = true; return; }
-    // "All" pill first
-    const allBtn = document.createElement('button');
-    allBtn.className = 'pill-btn active';
-    allBtn.textContent = 'Sve';
-    allBtn.dataset.series = '';
-    pills.appendChild(allBtn);
-    seen.forEach(function (code) {
-      const btn = document.createElement('button');
-      btn.className = 'pill-btn';
-      btn.textContent = seriesLabel[code] || code.toUpperCase();
-      btn.dataset.series = code;
-      pills.appendChild(btn);
-    });
-    pills.hidden = false;
-  }
-
-  if (tabs) {
-    tabs.addEventListener('click', function (e) {
-      const btn = e.target.closest('.results-btn');
-      if (btn) {
-        tabs.querySelectorAll('.results-btn').forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        const cat = btn.dataset.tab;
-        if (cat === 'all') { pills.hidden = true; pills.innerHTML = ''; }
-        else buildPills(cat);
-        applyFilter(cat, '');
-        updateFinalistLegend(cat);
-      }
-    });
-
-    pills.addEventListener('click', function (e) {
-      const btn = e.target.closest('.pill-btn');
-      if (!btn) return;
-      pills.querySelectorAll('.pill-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      const activeCat = tabs.querySelector('.results-btn.active').dataset.tab;
-      const series = btn.dataset.series;
-      // If filtering to a single HKS series, hide final col; if single live series, show it
-      const isHksSeries = series && tabs.querySelector('tr[data-series="' + series + '"]') && tabs.querySelector('tr[data-series="' + series + '"]').dataset.cat === 'hks';
-      const hideFinal = activeCat === 'hks' || isHksSeries;
-      updateFinalistLegend(isHksSeries ? 'hks' : activeCat);
-      tabs.querySelectorAll('tbody tr').forEach(function (row) {
-        row.hidden = (row.dataset.cat !== activeCat) || (series !== '' && row.dataset.series !== series);
-      });
-      tabs.querySelectorAll('.col-final').forEach(function (cell) {
-        cell.hidden = hideFinal;
-      });
-    });
-  }
-})();
-</script>
+<script src="{{ static_url('player-quiz-details.js') }}" defer></script>
 <script src="{{ static_url('player-combobox.js') }}" defer></script>
 {% if opponent_data %}
 <script src="{{ static_url('h2h-model.js') }}" defer></script>

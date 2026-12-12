@@ -70,6 +70,7 @@ def _is_upcoming(code: str, year: int) -> bool:
 
 def _build_timeline(data, p, tl_active, tl_defunct):
     event_map: dict[tuple[str, int], str] = {}
+    events_by_key = {t.key: t for t in data.tournaments}
     all_years: set[int] = set()
     for t in data.tournaments:
         y = t.year
@@ -112,6 +113,16 @@ def _build_timeline(data, p, tl_active, tl_defunct):
                             "rank": ed.rank,
                             "css": css,
                             "key": tkey,
+                            "label": event_label(tkey, events_by_key[tkey].label),
+                            "total_n": data.contestants_count.get(tkey),
+                            "total": ed.total,
+                            "regular": ed.regular,
+                            "finalist": ed.is_finalist,
+                            "final_points": (
+                                parse_points(ed.total) - parse_points(ed.regular)
+                                if ed.is_finalist and parse_points(ed.total) is not None
+                                and parse_points(ed.regular) is not None else None
+                            ),
                         })
             # Only include a series row if the player was at least absent once
             # (i.e. the event was held at least once in their year range)
@@ -512,7 +523,6 @@ def build(base_url: str = ""):
         g, s, b = p.medal_counts()
 
         podium: list[dict] = []
-        history: list[dict] = []
         chart_labels: list[str] = []
         chart_ranks: list[int] = []
         chart_totals: list[int | None] = []
@@ -527,7 +537,6 @@ def build(base_url: str = ""):
                 code = series_code_from_key(t.key)
                 s_info = SERIES_BY_CODE.get(code)
                 cat = "hks" if (s_info and s_info.category == "hks") else "live"
-                history.append({"t": t, "ed": ed, "total_n": total_n, "percentile": pct})
                 chart_labels.append(event_label(t.key, t.label))
                 chart_ranks.append(ed.rank)
                 chart_totals.append(total_n)
@@ -563,7 +572,6 @@ def build(base_url: str = ""):
             "edp_medals": edp_medals,
             "pair_medals": pair_medals,
             "known_slugs": known_slugs,
-            "history": history,
             "g": g,
             "s": s,
             "b": b,
@@ -601,7 +609,6 @@ def build(base_url: str = ""):
             "edp_medals": _tm,
             "pair_medals": _pm,
             "known_slugs": known_slugs | _seen_extra,
-            "history": [],
             "g": 0, "s": 0, "b": 0,
             "blurb_for_key": blurb_for_key,
             "chart_labels_js": Markup("[]"),

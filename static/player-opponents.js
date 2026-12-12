@@ -5,6 +5,7 @@
   var data = JSON.parse(document.getElementById('player-opponents-data').textContent);
   var params = new URLSearchParams(location.search);
   var details = document.getElementById('player-opponents-panel');
+  var wasOpen = details.open;
   var section = document.getElementById('medusobni-omjeri');
   var seriesButtons = Array.from(root.querySelectorAll('[data-opponents-series]'));
   var categoryButtons = Array.from(root.querySelectorAll('[data-opponents-category]'));
@@ -101,7 +102,8 @@
   }
   details.addEventListener('toggle', function () {
     if (details.open && !rendered) render(false);
-    writeURL(details.open);
+    if (details.open !== wasOpen) writeURL(details.open);
+    wasOpen = details.open;
   });
   window.addEventListener('hashchange', function () {
     if (location.hash === '#medusobni-omjeri') details.open = true;
@@ -116,5 +118,5 @@
     render(false);
     writeURL(true);
     section.scrollIntoView({ block: 'start' });
-  }
+  } else if (details.open) render(false);
 })();

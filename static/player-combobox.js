@@ -58,9 +58,9 @@
         return;
       }
       if (currentSlug && slug === currentSlug) return;
-      var opponentView = document.getElementById('player-opponents-panel');
+      var opponentView = window.location.hash === '#medusobni-omjeri';
       window.location.href = baseUrl + '/players/' + encodeURIComponent(slug) + '/' +
-        (opponentView && opponentView.open ? '#medusobni-omjeri' : '');
+        (opponentView ? '#medusobni-omjeri' : '');
     }
 
     function closeList() {
