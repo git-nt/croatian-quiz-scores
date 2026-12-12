@@ -20,7 +20,11 @@
           </div>
         </div>
       </div>
-      {% if loop.first %}<span class="h2h-versus" aria-hidden="true">vs</span>{% endif %}
+      {% if loop.first %}
+      <button type="button" class="h2h-swap" id="h2h-swap" aria-label="Zamijeni igrače" title="Zamijeni igrače" disabled>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" /></svg>
+      </button>
+      {% endif %}
       {% endfor %}
     </div>
   </div>

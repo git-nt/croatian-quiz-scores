@@ -1,27 +1,24 @@
 (function () {
   'use strict';
-  var active = null, pinned = false, closeTimer;
+  var active = null, closeTimer;
   function close() {
     clearTimeout(closeTimer);
     if (!active) return;
-    var button = active;
+    var link = active;
     active = null;
-    pinned = false;
-    button.setAttribute('aria-expanded', 'false');
-    var panel = document.getElementById(button.getAttribute('popovertarget'));
+    var panel = document.getElementById(link.dataset.quizDetail);
     if (panel.matches(':popover-open')) panel.hidePopover();
   }
-  function show(button) {
+  function show(link) {
     clearTimeout(closeTimer);
-    if (active && active !== button) close();
-    active = button;
-    var panel = document.getElementById(button.getAttribute('popovertarget'));
+    if (active && active !== link) close();
+    active = link;
+    var panel = document.getElementById(link.dataset.quizDetail);
     if (!panel.matches(':popover-open')) panel.showPopover();
-    button.setAttribute('aria-expanded', 'true');
-    position(button, panel);
+    position(link, panel);
   }
-  function position(button, panel) {
-    var anchor = button.getBoundingClientRect();
+  function position(link, panel) {
+    var anchor = link.getBoundingClientRect();
     var width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
     panel.style.left = Math.max(8, Math.min(width - panel.offsetWidth - 8,
       anchor.left + anchor.width / 2 - panel.offsetWidth / 2)) + 'px';
@@ -30,43 +27,32 @@
     panel.style.top = Math.max(8, top) + 'px';
   }
   function leave() {
-    if (!pinned) closeTimer = setTimeout(close, 160);
+    closeTimer = setTimeout(close, 250);
   }
-  document.querySelectorAll('.tl-result').forEach(function (button) {
-    var panel = document.getElementById(button.getAttribute('popovertarget'));
+  document.querySelectorAll('.tl-result').forEach(function (link) {
+    var panel = document.getElementById(link.dataset.quizDetail);
     if (typeof panel.showPopover !== 'function') return;
-    button.addEventListener('pointerenter', function (event) {
-      if (event.pointerType === 'mouse') show(button);
+    link.addEventListener('pointerenter', function (event) {
+      if (event.pointerType === 'mouse') show(link);
     });
-    button.addEventListener('pointerleave', leave);
-    button.addEventListener('focus', function () { show(button); });
-    button.addEventListener('click', function (event) {
-      event.preventDefault();
-      if (active === button && pinned) close();
-      else { show(button); pinned = true; }
-    });
-    button.addEventListener('blur', function (event) {
-      if (!panel.contains(event.relatedTarget) && !pinned) close();
-    });
+    link.addEventListener('pointerleave', leave);
+    link.addEventListener('focus', function () { show(link); });
+    link.addEventListener('blur', close);
     panel.addEventListener('pointerenter', function () { clearTimeout(closeTimer); });
     panel.addEventListener('pointerleave', leave);
-    panel.addEventListener('focusout', function (event) {
-      if (!panel.contains(event.relatedTarget) && event.relatedTarget !== button) close();
-    });
-    panel.addEventListener('toggle', function (event) {
-      if (event.newState === 'closed') {
-        button.setAttribute('aria-expanded', 'false');
-        if (active === button) { active = null; pinned = false; }
-      }
-    });
   });
   document.addEventListener('keydown', function (event) { if (event.key === 'Escape') close(); });
+  window.addEventListener('blur', close);
   window.addEventListener('resize', close);
+  document.addEventListener('pointerdown', function (event) {
+    if (active && !active.contains(event.target) &&
+      !document.getElementById(active.dataset.quizDetail).contains(event.target)) close();
+  });
   window.addEventListener('scroll', function (event) {
     if (!active || (event.target.closest && event.target.closest('.player-quiz-detail'))) return;
     var anchor = active.getBoundingClientRect();
     if (anchor.bottom < 0 || anchor.top > document.documentElement.clientHeight ||
       anchor.right < 0 || anchor.left > document.documentElement.clientWidth) close();
-    else position(active, document.getElementById(active.getAttribute('popovertarget')));
+    else position(active, document.getElementById(active.dataset.quizDetail));
   }, true);
 })();

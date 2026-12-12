@@ -32,7 +32,9 @@
 .h2h-picker .player-combobox-input { padding-right: 2rem; }
 .h2h-clear-player { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: inherit; font-size: 1.1rem; line-height: 1; padding: 0.2rem 0.35rem; cursor: pointer; }
 .h2h-clear-player:hover { background: var(--bg); color: var(--text); }
-.h2h-versus { color: var(--muted); padding-bottom: 0.65rem; font-style: italic; }
+.h2h-swap { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; align-self: end; margin-bottom: 0.15rem; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--medal-nav-accent); cursor: pointer; }
+.h2h-swap:hover:not(:disabled) { background: var(--medal-nav-accent-soft); border-color: var(--medal-nav-accent); }
+.h2h-swap:disabled { color: #9ca3af; cursor: default; opacity: 0.55; }
 .h2h-filters { margin-top: 1.75rem; }
 .h2h :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .h2h-scoreboard { max-width: 31rem; margin: 1.5rem auto 0; padding: 1rem 1.4rem; }
@@ -124,7 +126,7 @@ table.data.player-opponents-table { width: 100%; min-width: 0; table-layout: fix
 @media (max-width: 600px) {
   .h2h-controls, .h2h-scoreboard { padding: 1rem; }
   .h2h-pickers { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
-  .h2h-versus { display: none; }
+  .h2h-swap { justify-self: center; margin: 0; }
   .h2h-scoreline { gap: 0.5rem; }
   .h2h-summary-name { font-size: 0.85rem; min-height: 4.5em; }
   .h2h-table-wrap { width: 100%; }
@@ -1131,18 +1133,19 @@ td.tl-cell a:hover {
 
 td.tl-cell:has(.tl-result) { padding: 0; }
 .tl-result { display: block; width: 100%; border: 0; padding: 0.4rem 0.55rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-@media (pointer: coarse) { .tl-result { min-height: 2.75rem; } }
+@media (pointer: coarse) {
+  .tl-result { min-height: 2.75rem; }
+  .h2h-swap { width: 2.75rem; height: 2.75rem; }
+}
 .tl-result:hover { background: #ffffff55; }
 .tl-result:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 3px; }
 .player-quiz-detail { position: fixed; inset: auto; margin: 0; width: 15rem; max-width: calc(100vw - 1rem); padding: 0.9rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: 0 6px 24px #11182726; font-size: 0.88rem; font-weight: 400; line-height: 1.5; text-align: left; }
 .player-quiz-detail > strong { display: block; margin-bottom: 0.65rem; font-weight: 600; }
-.player-quiz-detail dl { margin: 0 0 0.65rem; }
+.player-quiz-detail dl { margin: 0; }
 .player-quiz-detail dl > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.2rem; }
 .player-quiz-detail dt { color: var(--muted); }
 .player-quiz-detail dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .player-quiz-detail .quiz-total { border-top: 1px solid var(--border); margin-top: 0.3rem; padding-top: 0.45rem; }
-td.tl-cell .player-quiz-detail a { display: inline-block; color: var(--link); font-size: 0.8rem; text-align: left; }
-.player-quiz-detail a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 table.tl-grid th,
 table.tl-grid td {

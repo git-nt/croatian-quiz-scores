@@ -13,6 +13,8 @@
   var minYear = Math.min.apply(null, years);
   var maxYear = Math.max.apply(null, years);
   var params = new URLSearchParams(window.location.search);
+  var profileSlug = params.get('source') === 'profile' ? params.get('profile') || params.get('p1') : '';
+  if (!bySlug.has(profileSlug)) profileSlug = '';
   var seriesButtons = Array.from(root.querySelectorAll('[data-h2h-series]'));
   var categoryButtons = Array.from(root.querySelectorAll('[data-h2h-category]'));
   var state = {
@@ -149,6 +151,13 @@
       if (!this.value.trim() && state[side]) { setPlayer(side, ''); render(); }
     });
   });
+  var swap = document.getElementById('h2h-swap');
+  swap.addEventListener('click', function () {
+    var first = state.a;
+    setPlayer('a', state.b);
+    setPlayer('b', first);
+    render();
+  });
   function text(id, value) { document.getElementById(id).textContent = value; }
   function cell(parent, tag, value) {
     var el = document.createElement(tag);
@@ -157,6 +166,7 @@
     return el;
   }
   function render() {
+    swap.disabled = state.a === state.b;
     var a = bySlug.get(state.a), b = bySlug.get(state.b);
     var start = Math.min(+from.value, +to.value), end = Math.max(+from.value, +to.value);
     text('h2h-year-from', start);
@@ -173,6 +183,8 @@
     document.getElementById('h2h-years').classList.toggle('narrowed', narrowed);
     document.getElementById('h2h-reset').hidden = !narrowed;
     var url = new URL(window.location.href);
+    if (profileSlug && profileSlug !== state.a) url.searchParams.set('profile', profileSlug);
+    else url.searchParams.delete('profile');
     ['a', 'b'].forEach(function (side, index) {
       var key = 'p' + (index + 1);
       if (state[side]) url.searchParams.set(key, state[side]);
@@ -200,9 +212,9 @@
       button.setAttribute('aria-pressed', String(selected));
     });
     var back = document.getElementById('h2h-profile-return');
-    back.parentElement.hidden = params.get('source') !== 'profile' || !a;
-    if (a) {
-      var profileURL = new URL(baseUrl + '/players/' + encodeURIComponent(a.slug) + '/', location.origin);
+    back.parentElement.hidden = !profileSlug;
+    if (profileSlug) {
+      var profileURL = new URL(baseUrl + '/players/' + encodeURIComponent(profileSlug) + '/', location.origin);
       profileURL.hash = 'medusobni-omjeri';
       ['q', 'sort'].forEach(function (key) { if (params.get(key)) profileURL.searchParams.set(key, params.get(key)); });
       if (narrowed) { profileURL.searchParams.set('from', start); profileURL.searchParams.set('to', end); }

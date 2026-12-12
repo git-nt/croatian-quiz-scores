@@ -1,5 +1,5 @@
-<button type="button" class="tl-result" popovertarget="quiz-{{ c.key }}" aria-label="{{ c.label }}: {{ c.rank }}. mjesto, detalji" aria-haspopup="dialog" aria-expanded="false">{{ c.rank }}</button>
-<div id="quiz-{{ c.key }}" class="player-quiz-detail" popover="auto" role="dialog" aria-labelledby="quiz-title-{{ c.key }}">
+<a href="{{ base_url }}/events/{{ c.key }}/" class="tl-result" data-quiz-detail="quiz-{{ c.key }}" aria-label="{{ c.label }}: {{ c.rank }}. mjesto, rezultati kviza" aria-describedby="quiz-{{ c.key }}">{{ c.rank }}</a>
+<div id="quiz-{{ c.key }}" class="player-quiz-detail" popover="manual" role="tooltip" aria-labelledby="quiz-title-{{ c.key }}">
   {% set limits = c.limits or {} %}
   <strong id="quiz-title-{{ c.key }}">{{ c.label }}</strong>
   <dl>
@@ -12,5 +12,4 @@
     <div><dt>Bodovi</dt><dd>{{ score_text(c.total, limits.get('regular')) }}</dd></div>
     {% endif %}
   </dl>
-  <a href="{{ base_url }}/events/{{ c.key }}/">Rezultati kviza →</a>
 </div>
