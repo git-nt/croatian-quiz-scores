@@ -200,6 +200,7 @@
   const allPercentiles = {{ chart_percentiles_js }};
   const allCats = {{ chart_cats_js }};
   const allSeries = {{ chart_series_js }};
+  const allScores = {{ chart_scores_js }};
   const ctx = document.getElementById('rank-chart');
   const toggle = document.getElementById('chart-toggle');
   if (!ctx || typeof Chart === 'undefined') return;
@@ -210,12 +211,13 @@
 
   // Active view arrays (filtered subset of the all* arrays).
   let labels = allLabels, ranks = allRanks, totals = allTotals, percentiles = allPercentiles;
+  let scores = allScores;
   let mode = 'percentile';
   let activeCat = 'all';
   let activeSeries = '';
 
   function applyFilter() {
-    labels = []; ranks = []; totals = []; percentiles = [];
+    labels = []; ranks = []; totals = []; percentiles = []; scores = [];
     for (let i = 0; i < allLabels.length; i++) {
       const catMatch = activeCat === 'all' || allCats[i] === activeCat;
       const seriesMatch = !activeSeries || allSeries[i] === activeSeries;
@@ -224,6 +226,7 @@
         ranks.push(allRanks[i]);
         totals.push(allTotals[i]);
         percentiles.push(allPercentiles[i]);
+        scores.push(allScores[i]);
       }
     }
   }
@@ -235,7 +238,7 @@
     const lines = [];
     lines.push('Plasman: ' + (r != null ? (r + (n ? ' / ' + n : '')) : '—'));
     lines.push('Centil: ' + (p != null ? Number(p).toFixed(1) : '—'));
-    return lines;
+    return lines.concat(scores[idx]);
   }
 
   const chart = new Chart(ctx, {

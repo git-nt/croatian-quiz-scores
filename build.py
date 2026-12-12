@@ -22,11 +22,20 @@ from data import (
     load_ranking_data,
     medalists_by_event,
     parse_points,
+    score_limits_for_key,
     series_code_from_key,
 )
 
 BASE = Path(__file__).resolve().parent
 OUT = BASE / "_site"
+
+
+def score_text(value, maximum=None) -> str:
+    points = parse_points(value)
+    if points is None:
+        return "—"
+    text = f"{points:g}".replace(".", ",")
+    return f"{text}/{maximum}" if maximum else text
 
 
 def event_label(key: str, label: str) -> str:
@@ -118,6 +127,7 @@ def _build_timeline(data, p, tl_active, tl_defunct):
                             "total": ed.total,
                             "regular": ed.regular,
                             "finalist": ed.is_finalist,
+                            "limits": score_limits_for_key(tkey),
                             "final_points": (
                                 parse_points(ed.total) - parse_points(ed.regular)
                                 if ed.is_finalist and parse_points(ed.total) is not None
@@ -161,6 +171,8 @@ def build(base_url: str = ""):
     env.globals["is_hks_event"] = is_hks_event
     env.globals["series_code_from_key"] = series_code_from_key
     env.globals["base_url"] = base_url
+    env.globals["score_limits_for_key"] = score_limits_for_key
+    env.globals["score_text"] = score_text
 
     def static_url(name: str) -> str:
         """URL for a file in static/, with a content hash so browsers refetch it after every change."""
@@ -432,6 +444,7 @@ def build(base_url: str = ""):
     h2h_events = [{"key": t.key, "label": event_label(t.key, t.label),
                    "series": series_code_from_key(t.key),
                    "category": SERIES_BY_CODE[series_code_from_key(t.key)].category,
+                   "limits": score_limits_for_key(t.key),
                    "year": int(t.year) if t.year else None}
                   for t in reversed(data.tournaments)]
     rank_players = {p["slug"]: {"name": p["name"], "slug": p["slug"],
@@ -529,6 +542,7 @@ def build(base_url: str = ""):
         chart_percentiles: list[float | None] = []
         chart_cats: list[str] = []
         chart_series: list[str] = []
+        chart_scores: list[list[str]] = []
         for t in data.tournaments:
             ed = p.event_details.get(t.key)
             if ed is not None:
@@ -543,6 +557,16 @@ def build(base_url: str = ""):
                 chart_percentiles.append(round(pct, 1) if pct is not None else None)
                 chart_cats.append(cat)
                 chart_series.append(code)
+                limits = score_limits_for_key(t.key) or {}
+                if ed.is_finalist:
+                    lines = ["Osnovni dio: " + score_text(ed.regular, limits.get("regular"))]
+                    regular, total = parse_points(ed.regular), parse_points(ed.total)
+                    if regular is not None and total is not None:
+                        lines.append("Finale: " + score_text(total - regular, limits.get("final")))
+                    lines.append("Ukupno: " + score_text(ed.total, limits.get("total")))
+                else:
+                    lines = ["Bodovi: " + score_text(ed.total, limits.get("regular"))]
+                chart_scores.append(lines)
                 if ed.rank <= 3:
                     podium.append({"t": t, "rank": ed.rank, "series": code, "year": int(t.year)})
         podium.sort(key=_medal_sort_key)
@@ -582,6 +606,7 @@ def build(base_url: str = ""):
             "chart_percentiles_js": chart_percentiles_js,
             "chart_cats_js": chart_cats_js,
             "chart_series_js": chart_series_js,
+            "chart_scores_js": Markup(json.dumps(chart_scores, ensure_ascii=False)),
             "chart_max": chart_max,
             "has_chart": len(chart_ranks) >= 2,
             "tl_years": tl_years,

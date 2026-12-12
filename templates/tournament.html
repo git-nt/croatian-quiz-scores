@@ -55,15 +55,16 @@
 {% endif %}
 <div class="scroll-x">
 <table class="data standings-detail">
+  {% set limits = score_limits_for_key(t.key) %}
   <thead>
     <tr>
       <th class="num">#</th>
       <th>Igrač</th>
       {% if is_score_only %}
-      <th class="num">Bodovi</th>
+      <th class="num">Bodovi{% if limits %}<span class="th-hint">od {{ limits.regular }}</span>{% endif %}</th>
       {% else %}
-      <th class="num">Bodovi <span class="th-hint">osnovni dio</span></th>
-      <th class="num">Bodovi <span class="th-hint">osnovni dio + finale</span></th>
+      <th class="num">Bodovi <span class="th-hint">osnovni dio{% if limits %} · od {{ limits.regular }}{% endif %}</span></th>
+      <th class="num">Bodovi <span class="th-hint">osnovni dio + finale{% if limits %} · od {{ limits.total }}{% endif %}</span></th>
       {% endif %}
     </tr>
   </thead>

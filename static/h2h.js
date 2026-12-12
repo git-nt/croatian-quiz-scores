@@ -37,6 +37,9 @@
   if (Number(from.value) > Number(to.value)) { var temp = from.value; from.value = to.value; to.value = temp; }
   var baseUrl = root.dataset.baseUrl;
   var format = new Intl.NumberFormat('hr-HR', { maximumFractionDigits: 2 });
+  function scoreText(value, maximum) {
+    return value == null ? '—' : format.format(value) + (maximum ? '/' + maximum : '');
+  }
   var balanceChart = null;
 
   function signed(value) { return value > 0 ? '+' + value : String(value); }
@@ -259,17 +262,19 @@
         var result = row[side];
         var splitFinal = mixedFinal && result.finalist && result.regular != null && result.points != null;
         var score = splitFinal ? result.regular : result.points;
+        var limits = row.event.limits || {};
+        var maximum = result.finalist && !splitFinal ? limits.total : limits.regular;
         var points = cell(placement, splitFinal ? 'button' : 'span');
         points.className = 'h2h-points';
-        points.appendChild(document.createTextNode('(' + (score == null ? '—' : format.format(score))));
+        points.appendChild(document.createTextNode('(' + scoreText(score, maximum)));
         points.title = mixedFinal ? 'Bodovi osnovnog dijela; plasman je konačan' : 'Bodovi';
         if (splitFinal) {
           var finalPoints = result.points - result.regular;
           cell(points, 'span', ' +' + format.format(finalPoints)).className = 'h2h-final-points';
           points.type = 'button';
           points.classList.add('h2h-final-score');
-          var description = 'Osnovni dio: ' + format.format(score) + ' · Finale: ' + format.format(finalPoints) +
-            ' · Ukupno: ' + format.format(result.points) + ' · Konačni plasman: ' + rank + '.';
+          var description = 'Osnovni dio: ' + scoreText(score, limits.regular) + ' · Finale: ' + scoreText(finalPoints, limits.final) +
+            ' · Ukupno: ' + scoreText(result.points, limits.total) + ' · Konačni plasman: ' + rank + '.';
           points.title = description;
           points.setAttribute('aria-label', description);
           var detail = cell(td, 'div');
@@ -277,10 +282,11 @@
           detail.className = 'h2h-score-popover';
           detail.setAttribute('popover', 'auto');
           cell(detail, 'strong', 'Bodovi');
-          [['Osnovni dio', score], ['Finale', finalPoints], ['Ukupno', result.points], ['Konačni plasman', '#' + rank]].forEach(function (item) {
+          [['Osnovni dio', scoreText(score, limits.regular)], ['Finale', scoreText(finalPoints, limits.final)],
+            ['Ukupno', scoreText(result.points, limits.total)], ['Konačni plasman', '#' + rank]].forEach(function (item) {
             var line = cell(detail, 'div');
             cell(line, 'span', item[0]);
-            cell(line, 'strong', typeof item[1] === 'number' ? format.format(item[1]) : item[1]);
+            cell(line, 'strong', item[1]);
           });
           points.setAttribute('popovertarget', detail.id);
           points.addEventListener('click', function () {

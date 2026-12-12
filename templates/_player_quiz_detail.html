@@ -1,14 +1,15 @@
 <button type="button" class="tl-result" popovertarget="quiz-{{ c.key }}" aria-label="{{ c.label }}: {{ c.rank }}. mjesto, detalji" aria-haspopup="dialog" aria-expanded="false">{{ c.rank }}</button>
 <div id="quiz-{{ c.key }}" class="player-quiz-detail" popover="auto" role="dialog" aria-labelledby="quiz-title-{{ c.key }}">
+  {% set limits = c.limits or {} %}
   <strong id="quiz-title-{{ c.key }}">{{ c.label }}</strong>
   <dl>
     <div><dt>Plasman</dt><dd>{{ c.rank }}{% if c.total_n %}/{{ c.total_n }}{% endif %}</dd></div>
     {% if c.finalist %}
-    <div><dt>Osnovni dio</dt><dd>{{ c.regular }}</dd></div>
-    {% if c.final_points is not none %}<div><dt>Finale</dt><dd>{{ '%g' | format(c.final_points) }}</dd></div>{% endif %}
-    <div class="quiz-total"><dt>Ukupno</dt><dd>{{ c.total }}</dd></div>
+    <div><dt>Osnovni dio</dt><dd>{{ score_text(c.regular, limits.get('regular')) }}</dd></div>
+    {% if c.final_points is not none %}<div><dt>Finale</dt><dd>{{ score_text(c.final_points, limits.get('final')) }}</dd></div>{% endif %}
+    <div class="quiz-total"><dt>Ukupno</dt><dd>{{ score_text(c.total, limits.get('total')) }}</dd></div>
     {% else %}
-    <div><dt>Bodovi</dt><dd>{{ c.total if c.total is not none and c.total != '' else '—' }}</dd></div>
+    <div><dt>Bodovi</dt><dd>{{ score_text(c.total, limits.get('regular')) }}</dd></div>
     {% endif %}
   </dl>
   <a href="{{ base_url }}/events/{{ c.key }}/">Rezultati kviza →</a>
