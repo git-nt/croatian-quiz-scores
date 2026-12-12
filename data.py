@@ -65,6 +65,25 @@ SERIES: list[SeriesInfo] = _load_series()
 SERIES_BY_CODE: dict[str, SeriesInfo] = {s.code: s for s in SERIES}
 
 
+def _load_event_scoring() -> dict[str, dict[str, int]]:
+    with open(_BASE / "event_scoring.json", encoding="utf-8") as source:
+        formats = json.load(source)
+    for key, limits in formats.items():
+        if (type(limits["regular"]) is not int or limits["regular"] <= 0
+                or type(limits["final"]) is not int or limits["final"] < 0):
+            raise ValueError(f"Invalid score maximums for {key}")
+        limits["total"] = limits["regular"] + limits["final"]
+    return formats
+
+
+EVENT_SCORING = _load_event_scoring()
+
+
+def score_limits_for_key(key: str) -> dict[str, int] | None:
+    """Maximum points, not question counts; unknown editions have no assumed limit."""
+    return EVENT_SCORING.get(key)
+
+
 def norm_alnum(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", str(s).lower())
 

@@ -14,12 +14,17 @@
         <div class="player-combobox" data-player-combobox data-player-select data-side="{{ side }}">
           <script type="application/json" class="player-combobox-data">{{ player_options | tojson }}</script>
           <div class="player-combobox-field">
-            <input id="h2h-{{ side }}" class="player-combobox-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Pretražite ime…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="h2h-{{ side }}-list" />
+            <input id="h2h-{{ side }}" class="player-combobox-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Tražite igrača…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="h2h-{{ side }}-list" />
+            <button type="button" class="h2h-clear-player" data-h2h-clear="{{ side }}" aria-label="Ukloni {{ 'prvog' if side == 'a' else 'drugog' }} igrača" hidden>×</button>
             <ul id="h2h-{{ side }}-list" class="player-combobox-list" role="listbox" hidden></ul>
           </div>
         </div>
       </div>
-      {% if loop.first %}<span class="h2h-versus" aria-hidden="true">vs</span>{% endif %}
+      {% if loop.first %}
+      <button type="button" class="h2h-swap" id="h2h-swap" aria-label="Zamijeni igrače" title="Zamijeni igrače" disabled>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" /></svg>
+      </button>
+      {% endif %}
       {% endfor %}
     </div>
   </div>
@@ -50,6 +55,7 @@
       </div>
     </div>
   </div>
+  <div class="h2h-overview-return" hidden><a id="h2h-profile-return">← Međusobni omjeri</a></div>
   <p id="h2h-empty" class="h2h-empty" role="status" hidden></p>
   <div id="h2h-results" hidden>
     <section class="h2h-scoreboard" aria-label="Međusobni omjer">

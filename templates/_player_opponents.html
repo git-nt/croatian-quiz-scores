@@ -1,0 +1,49 @@
+<div class="player-opponents" data-player-opponents data-base-url="{{ base_url }}">
+  <script type="application/json" id="player-opponents-data">{{ opponent_data | tojson }}</script>
+  <div class="player-opponents-filters">
+    <div class="tab-bar medals-filter-tier-all" role="group" aria-label="Svi kvizovi">
+      <button type="button" class="tab-btn medals-btn-all active" data-opponents-category="all" aria-pressed="true">Sve</button>
+    </div>
+    <div class="tab-bar medals-filter-sub" role="group" aria-label="Vrsta kviza">
+      <button type="button" class="tab-btn medals-sub-cat" data-opponents-category="live" aria-pressed="false">Open kvizovi</button>
+      <button type="button" class="tab-btn medals-sub-cat" data-opponents-category="hks" aria-pressed="false">HKS</button>
+    </div>
+    <div class="pill-bar medals-filter-pills" id="opponents-series" role="group" aria-label="Filtriraj po kvizu" hidden>
+      <button type="button" class="pill-btn medals-pill-all active" data-opponents-series="" aria-pressed="true">Sve</button>
+      {% for s in opponent_series %}
+      <button type="button" class="pill-btn medals-pill-series" data-opponents-series="{{ s.code }}" data-category="{{ s.category }}" aria-pressed="false">{{ s.name }}</button>
+      {% endfor %}
+    </div>
+    <div class="medals-years" id="opponents-years">
+      <div class="year-range">
+        <span class="year-val" id="opponents-year-from"></span>
+        <div class="year-slider">
+          <div class="year-track"><div class="year-fill" id="opponents-year-fill"></div></div>
+          <input type="range" id="opponents-from" step="1" aria-label="Od godine" />
+          <input type="range" id="opponents-to" step="1" aria-label="Do godine" />
+        </div>
+        <span class="year-val" id="opponents-year-to"></span>
+        <button type="button" class="medals-years-reset" id="opponents-reset" title="Sve godine" aria-label="Sve godine" hidden>×</button>
+      </div>
+    </div>
+  </div>
+  <div class="player-opponents-tools">
+    <input type="search" id="opponents-search" placeholder="Tražite igrača…" aria-label="Traži igrača u omjerima" />
+    <div class="player-opponents-sort">
+      <label for="opponents-order">Sortiraj</label>
+      <select id="opponents-order">
+        <option value="meetings">Najviše kvizova</option>
+        <option value="wins">Najviše pobjeda</option>
+        <option value="rate">Postotak pobjeda</option>
+      </select>
+    </div>
+  </div>
+  <p id="opponents-empty" class="h2h-empty" role="status" hidden></p>
+  <div class="player-opponents-table-wrap" id="opponents-table-wrap" role="region" aria-label="Međusobni omjeri sa svim igračima" tabindex="0">
+    <table class="data player-opponents-table">
+      <caption class="h2h-sr-only">Pobjede igrača {{ player.name }} : pobjede drugog igrača. Kliknite igrača za detaljnu usporedbu.</caption>
+      <thead><tr><th scope="col">Igrač</th><th scope="col" title="Pobjede igrača {{ player.name }} : pobjede drugog igrača">Omjer</th><th scope="col">Kvizovi</th><th scope="col" aria-label="Postotak pobjeda" title="Postotak pobjeda">%</th></tr></thead>
+      <tbody id="opponents-rows"></tbody>
+    </table>
+  </div>
+</div>

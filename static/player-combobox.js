@@ -51,13 +51,16 @@
         var player = players.find(function (p) { return p.slug === slug; });
         if (!player) return;
         currentSlug = slug;
+        root.dataset.currentSlug = slug;
         input.value = player.name;
         closeList();
         root.dispatchEvent(new CustomEvent('player-select', { detail: player }));
         return;
       }
       if (currentSlug && slug === currentSlug) return;
-      window.location.href = baseUrl + '/players/' + encodeURIComponent(slug) + '/';
+      var opponentView = window.location.hash === '#medusobni-omjeri';
+      window.location.href = baseUrl + '/players/' + encodeURIComponent(slug) + '/' +
+        (opponentView ? '#medusobni-omjeri' : '');
     }
 
     function closeList() {
@@ -130,6 +133,7 @@
 
     /** After opening list: jump keyboard highlight to current player (detail page). */
     function highlightCurrentIfAny() {
+      if (selectMode) currentSlug = root.getAttribute('data-current-slug') || '';
       if (!currentSlug || !matches.length) return;
       for (var i = 0; i < matches.length; i++) {
         if (matches[i].slug === currentSlug) {
@@ -184,7 +188,8 @@
       blurTimer = setTimeout(function () {
         closeList();
         if (selectMode) {
-          var player = players.find(function (p) { return p.slug === currentSlug; });
+          var selectedSlug = root.getAttribute('data-current-slug') || '';
+          var player = players.find(function (p) { return p.slug === selectedSlug; });
           input.value = player ? player.name : '';
         }
       }, 180);

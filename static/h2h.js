@@ -13,6 +13,8 @@
   var minYear = Math.min.apply(null, years);
   var maxYear = Math.max.apply(null, years);
   var params = new URLSearchParams(window.location.search);
+  var profileSlug = params.get('source') === 'profile' ? params.get('profile') || params.get('p1') : '';
+  if (!bySlug.has(profileSlug)) profileSlug = '';
   var seriesButtons = Array.from(root.querySelectorAll('[data-h2h-series]'));
   var categoryButtons = Array.from(root.querySelectorAll('[data-h2h-category]'));
   var state = {
@@ -37,6 +39,9 @@
   if (Number(from.value) > Number(to.value)) { var temp = from.value; from.value = to.value; to.value = temp; }
   var baseUrl = root.dataset.baseUrl;
   var format = new Intl.NumberFormat('hr-HR', { maximumFractionDigits: 2 });
+  function scoreText(value, maximum) {
+    return value == null ? '—' : format.format(value) + (maximum ? '/' + maximum : '');
+  }
   var balanceChart = null;
 
   function signed(value) { return value > 0 ? '+' + value : String(value); }
@@ -117,14 +122,41 @@
     });
   }
   var pickers = root.querySelectorAll('[data-player-select]');
-  pickers.forEach(function (picker) {
-    var player = bySlug.get(state[picker.dataset.side]);
+  var pickerBySide = {};
+  function setPlayer(side, slug) {
+    state[side] = slug;
+    var picker = pickerBySide[side], player = bySlug.get(slug);
     picker.dataset.currentSlug = player ? player.slug : '';
-    picker.querySelector('input').value = player ? player.name : '';
+    var input = picker.querySelector('input');
+    input.value = player ? player.name : '';
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    picker.querySelector('[role="listbox"]').hidden = true;
+    picker.querySelector('[data-h2h-clear]').hidden = !player;
+  }
+  pickers.forEach(function (picker) {
+    var side = picker.dataset.side;
+    pickerBySide[side] = picker;
+    setPlayer(side, state[side]);
     picker.addEventListener('player-select', function (event) {
-      state[picker.dataset.side] = event.detail.slug;
+      setPlayer(side, event.detail.slug);
       render();
     });
+    picker.querySelector('[data-h2h-clear]').addEventListener('click', function () {
+      setPlayer(side, '');
+      render();
+      picker.querySelector('input').focus();
+    });
+    picker.querySelector('input').addEventListener('input', function () {
+      if (!this.value.trim() && state[side]) { setPlayer(side, ''); render(); }
+    });
+  });
+  var swap = document.getElementById('h2h-swap');
+  swap.addEventListener('click', function () {
+    var first = state.a;
+    setPlayer('a', state.b);
+    setPlayer('b', first);
+    render();
   });
   function text(id, value) { document.getElementById(id).textContent = value; }
   function cell(parent, tag, value) {
@@ -134,6 +166,7 @@
     return el;
   }
   function render() {
+    swap.disabled = state.a === state.b;
     var a = bySlug.get(state.a), b = bySlug.get(state.b);
     var start = Math.min(+from.value, +to.value), end = Math.max(+from.value, +to.value);
     text('h2h-year-from', start);
@@ -150,6 +183,8 @@
     document.getElementById('h2h-years').classList.toggle('narrowed', narrowed);
     document.getElementById('h2h-reset').hidden = !narrowed;
     var url = new URL(window.location.href);
+    if (profileSlug && profileSlug !== state.a) url.searchParams.set('profile', profileSlug);
+    else url.searchParams.delete('profile');
     ['a', 'b'].forEach(function (side, index) {
       var key = 'p' + (index + 1);
       if (state[side]) url.searchParams.set(key, state[side]);
@@ -176,6 +211,17 @@
       button.classList.toggle('active', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
+    var back = document.getElementById('h2h-profile-return');
+    back.parentElement.hidden = !profileSlug;
+    if (profileSlug) {
+      var profileURL = new URL(baseUrl + '/players/' + encodeURIComponent(profileSlug) + '/', location.origin);
+      profileURL.hash = 'medusobni-omjeri';
+      ['q', 'sort'].forEach(function (key) { if (params.get(key)) profileURL.searchParams.set(key, params.get(key)); });
+      if (narrowed) { profileURL.searchParams.set('from', start); profileURL.searchParams.set('to', end); }
+      if (state.category !== 'all') profileURL.searchParams.set('cat', state.category);
+      if (state.series) profileURL.searchParams.set('series', state.series);
+      back.href = profileURL;
+    }
     var result = HeadToHead.compare(data.events, a, b, start, end, state.series, state.category);
     var empty = document.getElementById('h2h-empty');
     empty.hidden = !a || !b || result.rows.length > 0;
@@ -228,17 +274,19 @@
         var result = row[side];
         var splitFinal = mixedFinal && result.finalist && result.regular != null && result.points != null;
         var score = splitFinal ? result.regular : result.points;
+        var limits = row.event.limits || {};
+        var maximum = result.finalist && !splitFinal ? limits.total : limits.regular;
         var points = cell(placement, splitFinal ? 'button' : 'span');
         points.className = 'h2h-points';
-        points.appendChild(document.createTextNode('(' + (score == null ? '—' : format.format(score))));
+        points.appendChild(document.createTextNode('(' + scoreText(score, maximum)));
         points.title = mixedFinal ? 'Bodovi osnovnog dijela; plasman je konačan' : 'Bodovi';
         if (splitFinal) {
           var finalPoints = result.points - result.regular;
           cell(points, 'span', ' +' + format.format(finalPoints)).className = 'h2h-final-points';
           points.type = 'button';
           points.classList.add('h2h-final-score');
-          var description = 'Osnovni dio: ' + format.format(score) + ' · Finale: ' + format.format(finalPoints) +
-            ' · Ukupno: ' + format.format(result.points) + ' · Konačni plasman: ' + rank + '.';
+          var description = 'Osnovni dio: ' + scoreText(score, limits.regular) + ' · Finale: ' + scoreText(finalPoints, limits.final) +
+            ' · Ukupno: ' + scoreText(result.points, limits.total) + ' · Konačni plasman: ' + rank + '.';
           points.title = description;
           points.setAttribute('aria-label', description);
           var detail = cell(td, 'div');
@@ -246,10 +294,11 @@
           detail.className = 'h2h-score-popover';
           detail.setAttribute('popover', 'auto');
           cell(detail, 'strong', 'Bodovi');
-          [['Osnovni dio', score], ['Finale', finalPoints], ['Ukupno', result.points], ['Konačni plasman', '#' + rank]].forEach(function (item) {
+          [['Osnovni dio', scoreText(score, limits.regular)], ['Finale', scoreText(finalPoints, limits.final)],
+            ['Ukupno', scoreText(result.points, limits.total)], ['Konačni plasman', '#' + rank]].forEach(function (item) {
             var line = cell(detail, 'div');
             cell(line, 'span', item[0]);
-            cell(line, 'strong', typeof item[1] === 'number' ? format.format(item[1]) : item[1]);
+            cell(line, 'strong', item[1]);
           });
           points.setAttribute('popovertarget', detail.id);
           points.addEventListener('click', function () {

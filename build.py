@@ -22,11 +22,20 @@ from data import (
     load_ranking_data,
     medalists_by_event,
     parse_points,
+    score_limits_for_key,
     series_code_from_key,
 )
 
 BASE = Path(__file__).resolve().parent
 OUT = BASE / "_site"
+
+
+def score_text(value, maximum=None) -> str:
+    points = parse_points(value)
+    if points is None:
+        return "—"
+    text = f"{points:g}".replace(".", ",")
+    return f"{text}/{maximum}" if maximum else text
 
 
 def event_label(key: str, label: str) -> str:
@@ -70,6 +79,7 @@ def _is_upcoming(code: str, year: int) -> bool:
 
 def _build_timeline(data, p, tl_active, tl_defunct):
     event_map: dict[tuple[str, int], str] = {}
+    events_by_key = {t.key: t for t in data.tournaments}
     all_years: set[int] = set()
     for t in data.tournaments:
         y = t.year
@@ -112,6 +122,17 @@ def _build_timeline(data, p, tl_active, tl_defunct):
                             "rank": ed.rank,
                             "css": css,
                             "key": tkey,
+                            "label": event_label(tkey, events_by_key[tkey].label),
+                            "total_n": data.contestants_count.get(tkey),
+                            "total": ed.total,
+                            "regular": ed.regular,
+                            "finalist": ed.is_finalist,
+                            "limits": score_limits_for_key(tkey),
+                            "final_points": (
+                                parse_points(ed.total) - parse_points(ed.regular)
+                                if ed.is_finalist and parse_points(ed.total) is not None
+                                and parse_points(ed.regular) is not None else None
+                            ),
                         })
             # Only include a series row if the player was at least absent once
             # (i.e. the event was held at least once in their year range)
@@ -150,6 +171,8 @@ def build(base_url: str = ""):
     env.globals["is_hks_event"] = is_hks_event
     env.globals["series_code_from_key"] = series_code_from_key
     env.globals["base_url"] = base_url
+    env.globals["score_limits_for_key"] = score_limits_for_key
+    env.globals["score_text"] = score_text
 
     def static_url(name: str) -> str:
         """URL for a file in static/, with a content hash so browsers refetch it after every change."""
@@ -418,15 +441,39 @@ def build(base_url: str = ""):
         }
         for p in players_sorted
     ]
+    h2h_events = [{"key": t.key, "label": event_label(t.key, t.label),
+                   "series": series_code_from_key(t.key),
+                   "category": SERIES_BY_CODE[series_code_from_key(t.key)].category,
+                   "limits": score_limits_for_key(t.key),
+                   "year": int(t.year) if t.year else None}
+                  for t in reversed(data.tournaments)]
+    rank_players = {p["slug"]: {"name": p["name"], "slug": p["slug"],
+                    "results": {key: {"rank": result["rank"]} for key, result in p["results"].items()}}
+                    for p in h2h_players}
+    h2h_fields = {}
+    for participant in rank_players.values():
+        for key in participant["results"]:
+            h2h_fields.setdefault(key, []).append(participant)
+
+    def profile_opponent_data(slug):
+        selected = rank_players.get(slug)
+        if not selected or not selected["results"]:
+            return None
+        opponents = {}
+        for key in selected["results"]:
+            for other in h2h_fields.get(key, []):
+                if other["slug"] == slug:
+                    continue
+                row = opponents.setdefault(other["slug"], {"name": other["name"], "slug": other["slug"], "results": {}})
+                row["results"][key] = other["results"][key]
+        return {"player": selected, "players": [selected, *opponents.values()],
+                "events": [event for event in h2h_events if event["key"] in selected["results"]]}
+
     write_page("h2h", "h2h.html", {
         "title": "Međusobni omjer",
         "h2h_data": {
             "players": h2h_players,
-            "events": [{"key": t.key, "label": event_label(t.key, t.label),
-                        "series": series_code_from_key(t.key),
-                        "category": SERIES_BY_CODE[series_code_from_key(t.key)].category,
-                        "year": int(t.year) if t.year else None}
-                       for t in reversed(data.tournaments)],
+            "events": h2h_events,
         },
         "player_options": [{"name": p["name"], "slug": p["slug"]} for p in h2h_players],
         "h2h_series": [s for s in SERIES if any(series_code_from_key(t.key) == s.code for t in data.tournaments)],
@@ -489,13 +536,13 @@ def build(base_url: str = ""):
         g, s, b = p.medal_counts()
 
         podium: list[dict] = []
-        history: list[dict] = []
         chart_labels: list[str] = []
         chart_ranks: list[int] = []
         chart_totals: list[int | None] = []
         chart_percentiles: list[float | None] = []
         chart_cats: list[str] = []
         chart_series: list[str] = []
+        chart_scores: list[list[str]] = []
         for t in data.tournaments:
             ed = p.event_details.get(t.key)
             if ed is not None:
@@ -504,13 +551,22 @@ def build(base_url: str = ""):
                 code = series_code_from_key(t.key)
                 s_info = SERIES_BY_CODE.get(code)
                 cat = "hks" if (s_info and s_info.category == "hks") else "live"
-                history.append({"t": t, "ed": ed, "total_n": total_n, "percentile": pct})
                 chart_labels.append(event_label(t.key, t.label))
                 chart_ranks.append(ed.rank)
                 chart_totals.append(total_n)
                 chart_percentiles.append(round(pct, 1) if pct is not None else None)
                 chart_cats.append(cat)
                 chart_series.append(code)
+                limits = score_limits_for_key(t.key) or {}
+                if ed.is_finalist:
+                    lines = ["Osnovni dio: " + score_text(ed.regular, limits.get("regular"))]
+                    regular, total = parse_points(ed.regular), parse_points(ed.total)
+                    if regular is not None and total is not None:
+                        lines.append("Finale: " + score_text(total - regular, limits.get("final")))
+                    lines.append("Ukupno: " + score_text(ed.total, limits.get("total")))
+                else:
+                    lines = ["Bodovi: " + score_text(ed.total, limits.get("regular"))]
+                chart_scores.append(lines)
                 if ed.rank <= 3:
                     podium.append({"t": t, "rank": ed.rank, "series": code, "year": int(t.year)})
         podium.sort(key=_medal_sort_key)
@@ -528,16 +584,18 @@ def build(base_url: str = ""):
             data, p, tl_active_series, tl_defunct_series
         )
 
+        opponent_data = profile_opponent_data(slug)
         write_page(f"players/{slug}", "player.html", {
             "title": p.name,
             "player": p,
             "current_slug": slug,
+            "opponent_data": opponent_data,
+            "opponent_series": [s for s in SERIES if opponent_data and any(event["series"] == s.code for event in opponent_data["events"])],
             "player_options": player_options,
             "podium": podium,
             "edp_medals": edp_medals,
             "pair_medals": pair_medals,
             "known_slugs": known_slugs,
-            "history": history,
             "g": g,
             "s": s,
             "b": b,
@@ -548,6 +606,7 @@ def build(base_url: str = ""):
             "chart_percentiles_js": chart_percentiles_js,
             "chart_cats_js": chart_cats_js,
             "chart_series_js": chart_series_js,
+            "chart_scores_js": Markup(json.dumps(chart_scores, ensure_ascii=False)),
             "chart_max": chart_max,
             "has_chart": len(chart_ranks) >= 2,
             "tl_years": tl_years,
@@ -575,7 +634,6 @@ def build(base_url: str = ""):
             "edp_medals": _tm,
             "pair_medals": _pm,
             "known_slugs": known_slugs | _seen_extra,
-            "history": [],
             "g": 0, "s": 0, "b": 0,
             "blurb_for_key": blurb_for_key,
             "chart_labels_js": Markup("[]"),
