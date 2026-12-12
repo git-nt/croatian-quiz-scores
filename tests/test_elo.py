@@ -18,13 +18,45 @@ def quiz(key, day, names, ranks=None, complete=True):
 
 class EloTests(unittest.TestCase):
     def test_display_scale_is_broad_fixed_and_monotone(self):
+        self.assertEqual(Rating().value, 1500)
         self.assertEqual(display_rating(INTERNAL_START), DISPLAY_START)
-        self.assertEqual(display_rating(1000), 600)
-        self.assertEqual(display_rating(1750), 2200)
-        self.assertEqual(display_rating(2250), 2500)
-        self.assertEqual(display_rating(3100), 2850)
+        self.assertEqual(display_rating(1000), 1000)
+        self.assertEqual(display_rating(2750), 2750)
         values = [display_rating(n) for n in range(900, 3400)]
         self.assertTrue(all(a < b for a, b in zip(values, values[1:])))
+
+    def test_three_initial_wins_in_a_large_field_establish_high_rating_quickly(self):
+        names = [f'Player {i}' for i in range(52)]
+        events = [quiz(str(i), date(2026, i + 1, 1), names) for i in range(3)]
+        for event in events:
+            event.scores = {name: {'total': 200 - i * 3, 'regular': None, 'finalist': False}
+                            for i, name in enumerate(names)}
+        result = calculate(events)
+        winner = rows(result)[names[0]]
+        self.assertGreaterEqual(winner['rating'], 2700)
+        self.assertLess(winner['rating'], 3000)
+        self.assertTrue(rows(result, 0)[names[0]]['provisional'])
+        self.assertTrue(rows(result, 1)[names[0]]['provisional'])
+        self.assertFalse(winner['provisional'])
+
+    def test_repeated_unchanged_results_do_not_create_a_long_rating_climb(self):
+        names = [f'Player {i}' for i in range(52)]
+        events = [quiz(str(i), date(2024 + i // 12, 1 + i % 12, 1), names) for i in range(24)]
+        result = calculate(events)
+        initial = rows(result, 2)[names[1]]['rating']
+        final = rows(result)[names[1]]['rating']
+        self.assertLess(abs(final - initial), 25)
+
+    def test_provisional_rating_accounts_for_opponent_strength_and_does_not_mutate_priors(self):
+        event = quiz('field', date(2026, 1, 1), list('ABCDEFGH'))
+        weak = {name: Rating(value=1000, dates=[date(2025, 1, 1)] * 3) for name in 'BCDEFGH'}
+        strong = {name: Rating(value=2200, dates=[date(2025, 1, 1)] * 3) for name in 'BCDEFGH'}
+        lower = INTERNAL_START + changes_for_event(event, weak)['A']
+        higher = INTERNAL_START + changes_for_event(event, strong)['A']
+        self.assertGreater(higher - lower, 1000)
+        self.assertLess(lower, 2400)
+        self.assertEqual(weak['B'].value, 1000)
+        self.assertEqual(weak['B'].variance, Rating().variance)
 
     def test_three_unbeaten_appearances_out_of_five_rank_first_in_every_order(self):
         for played in combinations(range(5), 3):
@@ -129,8 +161,10 @@ class EloTests(unittest.TestCase):
                 self.assertEqual(next(r for r in by_key[event.key]['rows'] if r['name'] == 'Dean Kotiga')['status'], 'active')
         self.assertGreater(active('oo2026')[1]['rating'], 2800)
         self.assertLess(active('oo2026')[2]['rating'], 2800)
-        # The nearly equal Osijek scores must not create very different changes.
-        self.assertLess(abs(active('oo2026')[0]['change'] - active('oo2026')[1]['change']), 5)
+        # Different uncertainty allows different gains; a narrow finish must
+        # still give both players a positive, reasonably similar update.
+        self.assertTrue(all(row['change'] > 0 for row in active('oo2026')[:2]))
+        self.assertLess(abs(active('oo2026')[0]['change'] - active('oo2026')[1]['change']), 10)
         kotiga = next(r for r in by_key['oo2026']['rows'] if r['name'] == 'Dean Kotiga')
         self.assertEqual(kotiga['status'], 'low_activity')
         frozen = next(r['rating'] for r in by_key['mmm2023']['rows'] if r['name'] == 'Dean Kotiga')

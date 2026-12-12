@@ -480,12 +480,13 @@ def build(base_url: str = ""):
     })
 
     # Ratings are fitted chronologically: later results never enter earlier snapshots.
-    from elo import calculate as calculate_elo, events_from_data
+    from elo import calculate as calculate_elo, events_from_data, PROVISIONAL_APPEARANCES
     elo_result = calculate_elo(events_from_data(data, _event_dates))
     elo_snapshots = [snapshot for snapshot in elo_result["snapshots"] if snapshot["complete"]]
     elo_names = sorted({row["name"] for snapshot in elo_snapshots for row in snapshot["rows"]})
     elo_ids = {name: i for i, name in enumerate(elo_names)}
     elo_payload = {
+        "provisional_appearances": PROVISIONAL_APPEARANCES,
         "players": [{"name": name, "slug": player_slug(name)} for name in elo_names],
         "snapshots": [{
             "key": snapshot["key"],

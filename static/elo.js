@@ -21,10 +21,13 @@
     var canvas = document.getElementById('elo-chart');
     canvas.setAttribute('aria-label', players[selected].name + ': ' + history.map(function (p) { return p.snapshot.label + ' ' + Math.round(p.row[1]); }).join('; '));
     if (typeof Chart === 'undefined') return;
-    chart = new Chart(canvas, { type: 'line', data: { labels: history.map(function (p) { return p.snapshot.label; }), datasets: [{ data: history.map(function (p) { return p.row[1]; }), borderColor: '#1e3a5f', backgroundColor: '#1e3a5f', borderWidth: 2, pointRadius: 2, pointHitRadius: 10, tension: 0 }] }, options: {
+    chart = new Chart(canvas, { type: 'line', data: { labels: history.map(function (p) { return p.snapshot.label; }), datasets: [{ data: history.map(function (p) { return p.row[1]; }), borderColor: '#1e3a5f', backgroundColor: '#1e3a5f', borderWidth: 2,
+      pointRadius: history.map(function (p) { return p.row[3] < data.provisional_appearances ? 4 : 2; }),
+      pointBackgroundColor: history.map(function (p) { return p.row[3] < data.provisional_appearances ? '#fff' : '#1e3a5f'; }),
+      pointBorderColor: '#1e3a5f', pointBorderWidth: 1.5, pointHitRadius: 10, tension: 0 }] }, options: {
       responsive: true, maintainAspectRatio: false, animation: false, interaction: { intersect: false, mode: 'index' },
       scales: { x: { grid: { display: false }, ticks: { autoSkip: true, autoSkipPadding: 20, maxTicksLimit: 5, maxRotation: 0, callback: function (v) { return history[v].snapshot.date.slice(0, 4); } } }, y: { ticks: { precision: 0, maxTicksLimit: 5 } } },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (ctx) { return 'ELO: ' + Math.round(ctx.parsed.y); } } } }
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (ctx) { return 'ELO: ' + Math.round(ctx.parsed.y) + (history[ctx.dataIndex].row[3] < data.provisional_appearances ? ' (privremeno)' : ''); } } } }
     } });
   }
   function render(updateUrl) {
@@ -48,7 +51,11 @@
         selected = r[0]; render(true);
         document.querySelector('.elo-history').scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
-      cell(tr, 'td', Math.round(r[1])).className = 'elo-number elo-rating';
+      var rating = cell(tr, 'td', Math.round(r[1])); rating.className = 'elo-number elo-rating';
+      if (r[3] < data.provisional_appearances) {
+        rating.title = 'Privremeni rejting';
+        rating.setAttribute('aria-label', Math.round(r[1]) + ', privremeni rejting');
+      }
     });
     var empty = document.getElementById('elo-empty'); empty.hidden = !!rows.length;
     empty.textContent = ranked.length ? 'Nema igrača za odabranu pretragu.' : 'Za odabrani kviz još nema ELO liste.';

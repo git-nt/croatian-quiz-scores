@@ -1,4 +1,4 @@
-"""Sequential tournament Elo with fixed format weights and frozen inactive ratings."""
+"""Opponent-adjusted quiz performances with provisional Gaussian rating updates."""
 from __future__ import annotations
 
 import calendar
@@ -6,18 +6,21 @@ import math
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from statistics import NormalDist, median
 
 from data import SERIES_BY_CODE, series_code_from_key, parse_points
 
-# One shared calibration for all players and all historical snapshots.
-INTERNAL_START = 1600.0
-DISPLAY_START = 1900.0
-# Fixed, monotone calibration of model strength to a broad chess-like scale.
-# No player names, leaderboard positions, or snapshot-dependent normalisation.
-DISPLAY_ANCHORS = ((1000, 600), (1400, 1500), (1750, 2200), (2250, 2500),
-                   (2750, 2700), (2900, 2775), (3100, 2850))
-ESTABLISHED_LEARNING_RATE = 0.5
-FIRST_EVENT_LEARNING_RATE = 1.0
+# An unrated player starts at 1500 with broad uncertainty, not assumed expertise.
+INTERNAL_START = DISPLAY_START = 1500.0
+INITIAL_DEVIATION = 900.0
+PERFORMANCE_DEVIATION = 170.0
+APPEARANCE_DRIFT = 40.0
+PROVISIONAL_APPEARANCES = 3
+# One fixed population reference for every year. The lower tail is narrower so
+# low finishes remain on a useful positive scale; the upper tail remains broad.
+UPPER_PERFORMANCE_SPREAD = 725.0
+LOWER_PERFORMANCE_SPREAD = 350.0
+_NORMAL = NormalDist()
 FORMAT_WEIGHTS = {"cro": 0.75}  # WQC and each live Open have weight 1.
 
 
@@ -40,15 +43,11 @@ class Rating:
     dates: list[date] = field(default_factory=list)
     last_event: str = ""
     change: float = 0.0
+    variance: float = INITIAL_DEVIATION ** 2
 
 
 def display_rating(value: float) -> float:
-    left, right = DISPLAY_ANCHORS[:2]
-    for lower, upper in zip(DISPLAY_ANCHORS, DISPLAY_ANCHORS[1:]):
-        left, right = lower, upper
-        if value <= upper[0]:
-            break
-    return max(100.0, left[1] + (value - left[0]) * (right[1] - left[1]) / (right[0] - left[0]))
+    return max(100.0, value)
 
 
 def event_day(key: str, display: str | None) -> tuple[date, bool]:
@@ -101,36 +100,44 @@ def observed_result(event: Event, a: str, b: str) -> float:
     return edge if event.ranks[a] < event.ranks[b] else 1 - edge
 
 
-def changes_for_event(event: Event, states: dict[str, Rating]) -> dict[str, float]:
-    """Codeforces-style tournament Elo: compare expected and actual places.
+def updates_for_event(event: Event, states: dict[str, Rating]) -> dict[str, tuple[float, float]]:
+    """Estimate one performance per quiz, then update each player's mean/variance.
 
-    Use the Elo expected place, take its geometric mean with actual place, find
-    the rating corresponding to that target place, and move toward it. New
-    players use a faster first update. All updates are simultaneous and centred.
+    Score-aware ordinal positions map to a fixed reference population. Known
+    opponents anchor the field's strength relative to that reference. Repeating
+    an identical performance in an unchanged field therefore does not require
+    the field's rating spread to keep growing.
     """
-    # Final ranks include finals. Equal ranks use their average ordinal position.
     names = sorted(event.ranks)
-    before = {name: states[name].value if name in states else INTERNAL_START for name in names}
-    changes = {}
+    n = len(names)
+    if n < 2:
+        return {}
+    reference = {}
     for name in names:
-        opponents = [before[other] for other in names if other != name]
-        def expected_place(value):
-            return 1 + sum(probability(other, value) for other in opponents)
-        actual_place = 1 + sum(observed_result(event, other, name) for other in names if other != name)
-        target = math.sqrt(actual_place * expected_place(before[name]))
-        low, high = -4000.0, 8000.0
-        for _ in range(28):
-            mid = (low + high) / 2
-            if expected_place(mid) > target:
-                low = mid
-            else:
-                high = mid
-        appearances = len(states[name].dates) if name in states else 0
-        # Higher uncertainty initially, tapering smoothly toward the established rate.
-        rate = ESTABLISHED_LEARNING_RATE + (FIRST_EVENT_LEARNING_RATE - ESTABLISHED_LEARNING_RATE) / (1 + appearances)
-        changes[name] = ((low + high) / 2 - before[name]) * rate * event.weight
-    centre = sum(changes.values()) / len(changes)
-    return {name: change - centre for name, change in changes.items()}
+        place = 1 + sum(observed_result(event, other, name) for other in names if other != name)
+        # One virtual win and loss keep an unbeaten small-field result finite.
+        percentile = (n - place + 1) / (n + 1)
+        z = _NORMAL.inv_cdf(percentile)
+        spread = UPPER_PERFORMANCE_SPREAD if z >= 0 else LOWER_PERFORMANCE_SPREAD
+        reference[name] = INTERNAL_START + spread * z
+    # Only pre-quiz ratings enter this estimate; unrated entrants cannot move it.
+    residuals = [states[name].value - reference[name] for name in names if name in states]
+    field_offset = median(residuals) if residuals else 0.0
+    updates = {}
+    for name in names:
+        prior = states.get(name, Rating())
+        variance = prior.variance + APPEARANCE_DRIFT ** 2
+        observation_variance = PERFORMANCE_DEVIATION ** 2 / event.weight
+        gain = variance / (variance + observation_variance)
+        performance = reference[name] + field_offset
+        value = prior.value + gain * (performance - prior.value)
+        updates[name] = value, (1 - gain) * variance
+    return updates
+
+
+def changes_for_event(event: Event, states: dict[str, Rating]) -> dict[str, float]:
+    return {name: value - states.get(name, Rating()).value
+            for name, (value, variance) in updates_for_event(event, states).items()}
 
 
 def calculate(events: list[Event]) -> dict:
@@ -155,11 +162,12 @@ def calculate(events: list[Event]) -> dict:
                     if event.ranks[a] <= 10 and event.ranks[b] <= 10:
                         check["top_pairs"] += 1
                         check["top_correct"] += correct
-            changes = changes_for_event(event, states)
-            for name, change in changes.items():
+            updates = updates_for_event(event, states)
+            for name, (value, variance) in updates.items():
                 state = states.setdefault(name, Rating())
                 previous = display_rating(state.value)
-                state.value += change
+                state.value = value
+                state.variance = variance
                 state.change = display_rating(state.value) - previous
                 state.dates.append(event.day)
                 state.last_event = event.key
@@ -175,7 +183,8 @@ def calculate(events: list[Event]) -> dict:
             status = "active" if eligible else "inactive" if elapsed > 365 else "low_activity"
             rows.append({"name": name, "rating": display_rating(state.value), "change": state.change,
                          "events": len(state.dates), "recent": activity, "last": state.last_event,
-                         "penalty": 0, "status": status})
+                         "penalty": 0, "status": status,
+                         "provisional": len(state.dates) < PROVISIONAL_APPEARANCES})
         rows.sort(key=lambda row: (-row["rating"], row["name"]))
         snapshots.append({"key": event.key, "label": event.label, "date": event.day.isoformat(),
                           "exact_date": event.exact_date, "complete": event.complete,
