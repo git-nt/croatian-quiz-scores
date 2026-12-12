@@ -58,10 +58,9 @@
         return;
       }
       if (currentSlug && slug === currentSlug) return;
-      var opponentView = document.querySelector('[data-player-opponents]') &&
-        new URLSearchParams(window.location.search).get('view') === 'opponents';
+      var opponentView = document.getElementById('player-opponents-panel');
       window.location.href = baseUrl + '/players/' + encodeURIComponent(slug) + '/' +
-        (opponentView ? '?view=opponents' : '');
+        (opponentView && opponentView.open ? '#medusobni-omjeri' : '');
     }
 
     function closeList() {

@@ -28,7 +28,7 @@
     </div>
   </div>
   <div class="player-opponents-tools">
-    <input type="search" id="opponents-search" placeholder="Tražite protivnika…" aria-label="Traži protivnika" />
+    <input type="search" id="opponents-search" placeholder="Tražite igrača…" aria-label="Traži igrača u omjerima" />
     <div class="player-opponents-sort">
       <label for="opponents-order">Sortiraj</label>
       <select id="opponents-order">
@@ -39,10 +39,10 @@
     </div>
   </div>
   <p id="opponents-empty" class="h2h-empty" role="status" hidden></p>
-  <div class="player-opponents-table-wrap" id="opponents-table-wrap" role="region" aria-label="Omjeri protiv svih protivnika" tabindex="0">
+  <div class="player-opponents-table-wrap" id="opponents-table-wrap" role="region" aria-label="Međusobni omjeri sa svim igračima" tabindex="0">
     <table class="data player-opponents-table">
-      <caption class="h2h-sr-only">Pobjede igrača {{ player.name }} : pobjede protivnika. Kliknite protivnika za detaljnu usporedbu.</caption>
-      <thead><tr><th scope="col">Protivnik</th><th scope="col" title="Pobjede igrača {{ player.name }} : pobjede protivnika">Omjer</th><th scope="col">Kvizovi</th><th scope="col" aria-label="Postotak pobjeda" title="Postotak pobjeda">%</th></tr></thead>
+      <caption class="h2h-sr-only">Pobjede igrača {{ player.name }} : pobjede drugog igrača. Kliknite igrača za detaljnu usporedbu.</caption>
+      <thead><tr><th scope="col">Igrač</th><th scope="col" title="Pobjede igrača {{ player.name }} : pobjede drugog igrača">Omjer</th><th scope="col">Kvizovi</th><th scope="col" aria-label="Postotak pobjeda" title="Postotak pobjeda">%</th></tr></thead>
       <tbody id="opponents-rows"></tbody>
     </table>
   </div>

@@ -4,7 +4,8 @@
   if (!root) return;
   var data = JSON.parse(document.getElementById('player-opponents-data').textContent);
   var params = new URLSearchParams(location.search);
-  var tabs = Array.from(document.querySelectorAll('[data-player-view]'));
+  var details = document.getElementById('player-opponents-panel');
+  var section = document.getElementById('medusobni-omjeri');
   var seriesButtons = Array.from(root.querySelectorAll('[data-opponents-series]'));
   var categoryButtons = Array.from(root.querySelectorAll('[data-opponents-category]'));
   var years = data.events.map(function (event) { return event.year; }).filter(Number.isInteger);
@@ -45,10 +46,11 @@
     });
     return url;
   }
-  function writeURL(view) {
+  function writeURL(open) {
     var url = applyParams(new URL(location.href));
-    if (view === 'opponents') url.searchParams.set('view', 'opponents');
-    else url.searchParams.delete('view');
+    url.searchParams.delete('view');
+    if (open) url.hash = 'medusobni-omjeri';
+    else if (url.hash === '#medusobni-omjeri') url.hash = '';
     history.replaceState(null, '', url);
   }
   function render(updateURL) {
@@ -92,34 +94,27 @@
     });
     document.getElementById('opponents-rows').replaceChildren(fragment);
     var empty = document.getElementById('opponents-empty'); empty.hidden = rows.length > 0;
-    empty.textContent = cache.rows.length ? 'Nema protivnika za odabranu pretragu.' : 'Nema protivnika za odabrane filtre.';
+    empty.textContent = cache.rows.length ? 'Nema igrača za odabranu pretragu.' : 'Nema igrača za odabrane filtre.';
     document.getElementById('opponents-table-wrap').hidden = !rows.length;
     rendered = true;
-    if (updateURL === true) writeURL('opponents');
+    if (updateURL === true) writeURL(details.open);
   }
-  function showView(view, updateURL) {
-    tabs.forEach(function (button) {
-      var selected = button.dataset.playerView === view;
-      button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
-    });
-    document.getElementById('player-results-panel').hidden = view !== 'results';
-    document.getElementById('player-opponents-panel').hidden = view !== 'opponents';
-    if (view === 'opponents' && !rendered) render(false);
-    if (updateURL) writeURL(view);
-  }
-  tabs.forEach(function (button, index) {
-    button.addEventListener('click', function () { showView(button.dataset.playerView, true); });
-    button.addEventListener('keydown', function (event) {
-      var next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length :
-        event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
-      if (next < 0) return;
-      event.preventDefault(); showView(tabs[next].dataset.playerView, true); tabs[next].focus();
-    });
+  details.addEventListener('toggle', function () {
+    if (details.open && !rendered) render(false);
+    writeURL(details.open);
+  });
+  window.addEventListener('hashchange', function () {
+    if (location.hash === '#medusobni-omjeri') details.open = true;
   });
   [from, to, search].forEach(function (input) { input.addEventListener('input', function () { render(true); }); });
   order.addEventListener('change', function () { state.order = this.value; render(true); });
   document.getElementById('opponents-reset').addEventListener('click', function () { from.value = minYear; to.value = maxYear; render(true); });
   seriesButtons.forEach(function (button) { button.addEventListener('click', function () { state.series = button.dataset.opponentsSeries; render(true); }); });
   categoryButtons.forEach(function (button) { button.addEventListener('click', function () { state.category = button.dataset.opponentsCategory; state.series = ''; render(true); }); });
-  showView(params.get('view') === 'opponents' ? 'opponents' : 'results', false);
+  if (params.get('view') === 'opponents' || location.hash === '#medusobni-omjeri') {
+    details.open = true;
+    render(false);
+    writeURL(true);
+    section.scrollIntoView({ block: 'start' });
+  }
 })();

@@ -28,13 +28,6 @@
 </div>
 
 <h1 class="player-name">{{ player.name }}</h1>
-{% if opponent_data %}
-<div class="player-view-tabs" role="tablist" aria-label="Prikaz igrača">
-  <button type="button" id="player-results-tab" role="tab" aria-selected="true" aria-controls="player-results-panel" data-player-view="results">Rezultati</button>
-  <button type="button" id="player-opponents-tab" role="tab" aria-selected="false" aria-controls="player-opponents-panel" tabindex="-1" data-player-view="opponents">Protivnici</button>
-</div>
-<div id="player-results-panel" role="tabpanel" aria-labelledby="player-results-tab">
-{% endif %}
 {% if podium or edp_medals or pair_medals %}
 <div class="medal-box-wrap">
 <div class="medal-box">
@@ -256,9 +249,11 @@
 </div>
 {% endif %}
 {% if opponent_data %}
-</div>
-<section id="player-opponents-panel" role="tabpanel" aria-labelledby="player-opponents-tab" hidden>
-  {% include "_player_opponents.html" %}
+<section class="player-opponent-section" id="medusobni-omjeri">
+  <details id="player-opponents-panel">
+    <summary>Međusobni omjeri</summary>
+    {% include "_player_opponents.html" %}
+  </details>
 </section>
 {% endif %}
 {% endblock %}

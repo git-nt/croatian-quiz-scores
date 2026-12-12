@@ -200,7 +200,7 @@
     back.parentElement.hidden = params.get('source') !== 'profile' || !a;
     if (a) {
       var profileURL = new URL(baseUrl + '/players/' + encodeURIComponent(a.slug) + '/', location.origin);
-      profileURL.searchParams.set('view', 'opponents');
+      profileURL.hash = 'medusobni-omjeri';
       ['q', 'sort'].forEach(function (key) { if (params.get(key)) profileURL.searchParams.set(key, params.get(key)); });
       if (narrowed) { profileURL.searchParams.set('from', start); profileURL.searchParams.set('to', end); }
       if (state.category !== 'all') profileURL.searchParams.set('cat', state.category);
