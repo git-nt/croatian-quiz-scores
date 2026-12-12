@@ -149,3 +149,12 @@ test('equal overview records sort by name and slug deterministically', () => {
   const tied = ['z', 'a'].map(slug => ({ player: { name: 'Ana', slug }, wins: 2, played: 4, winRate: .5 }));
   assert.deepEqual(sortOpponents(tied, 'wins').map(r => r.player.slug), ['a', 'z']);
 });
+
+test('duplicate player slugs use the same canonical record as detailed comparisons', () => {
+  const alias = { slug: pb.slug, name: 'Old name', results: { final2026: { rank: 9 } } };
+  const rows = opponents(events, [pa, alias, pb], pa, 2026, 2026);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].player, pb);
+  assert.equal(rows[0].wins, 0);
+  assert.equal(rows[0].losses, 1);
+});

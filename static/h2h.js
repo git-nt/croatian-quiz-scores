@@ -18,7 +18,6 @@
   var state = {
     a: bySlug.has(params.get('p1')) ? params.get('p1') : '',
     b: bySlug.has(params.get('p2')) ? params.get('p2') : '',
-    order: ['meetings', 'wins', 'rate'].includes(params.get('sort')) ? params.get('sort') : 'meetings',
     series: seriesButtons.some(function (button) { return button.dataset.h2hSeries === params.get('series'); }) ? params.get('series') : '',
     category: ['live', 'hks'].includes(params.get('cat')) ? params.get('cat') : 'all'
   };
@@ -39,11 +38,6 @@
   var baseUrl = root.dataset.baseUrl;
   var format = new Intl.NumberFormat('hr-HR', { maximumFractionDigits: 2 });
   var balanceChart = null;
-  var opponentSearch = document.getElementById('h2h-opponents-search');
-  var opponentOrder = document.getElementById('h2h-opponents-order');
-  opponentSearch.value = params.get('q') || '';
-  opponentOrder.value = state.order;
-  var opponentCache = { key: '', rows: [] };
 
   function signed(value) { return value > 0 ? '+' + value : String(value); }
 
@@ -124,12 +118,6 @@
   }
   var pickers = root.querySelectorAll('[data-player-select]');
   var pickerBySide = {};
-  function revealOverview() {
-    var section = document.getElementById('h2h-opponents');
-    if (!section.hidden && section.getBoundingClientRect().top > window.innerHeight * 0.7) {
-      root.querySelector('.h2h-controls').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
   function setPlayer(side, slug) {
     state[side] = slug;
     var picker = pickerBySide[side], player = bySlug.get(slug);
@@ -148,12 +136,10 @@
     picker.addEventListener('player-select', function (event) {
       setPlayer(side, event.detail.slug);
       render();
-      revealOverview();
     });
     picker.querySelector('[data-h2h-clear]').addEventListener('click', function () {
       setPlayer(side, '');
       render();
-      revealOverview();
       picker.querySelector('input').focus();
     });
     picker.querySelector('input').addEventListener('input', function () {
@@ -166,48 +152,6 @@
     if (value !== undefined) el.textContent = value;
     parent.appendChild(el);
     return el;
-  }
-  function fold(value) {
-    return value.toLocaleLowerCase('hr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-  }
-  function renderOpponents(player, start, end) {
-    var section = document.getElementById('h2h-opponents');
-    section.hidden = !player;
-    if (!player) return;
-    var key = JSON.stringify([player.slug, start, end, state.series, state.category]);
-    if (opponentCache.key !== key) {
-      opponentCache = { key: key, rows: HeadToHead.opponents(data.events, data.players, player,
-        start, end, state.series, state.category) };
-    }
-    var query = fold(opponentSearch.value.trim());
-    var rows = HeadToHead.sortOpponents(opponentCache.rows, state.order).filter(function (row) {
-      return fold(row.player.name).includes(query);
-    });
-    var fragment = document.createDocumentFragment();
-    rows.forEach(function (row) {
-      var tr = cell(fragment, 'tr');
-      var name = cell(tr, 'td');
-      var link = cell(name, 'a', row.player.name);
-      var url = new URL(window.location.href);
-      url.searchParams.set('p1', player.slug);
-      url.searchParams.set('p2', row.player.slug);
-      link.href = url;
-      var record = cell(tr, 'td');
-      record.className = 'h2h-opponent-record' + (row.wins > row.losses ? ' h2h-record-ahead' : row.wins < row.losses ? ' h2h-record-behind' : '');
-      record.title = player.name + ': ' + row.wins + ' pobjeda, ' + row.losses + ' poraza, ' + row.ties + ' neriješeno';
-      var values = cell(record, 'div');
-      cell(values, 'strong', row.wins + ' : ' + row.losses);
-      if (row.ties) cell(values, 'small', row.ties + (row.ties === 1 ? ' remi' : ' remija'));
-      var count = cell(tr, 'td', row.played);
-      count.className = 'h2h-opponent-count';
-      count.title = 'Postotak pobjeda: ' + format.format(row.winRate * 100) + '%';
-    });
-    document.getElementById('h2h-opponents-rows').replaceChildren(fragment);
-    section.querySelector('caption').textContent = 'Pobjede igrača ' + player.name + ' : pobjede protivnika. Kliknite protivnika za detaljnu usporedbu.';
-    var empty = document.getElementById('h2h-opponents-empty');
-    empty.hidden = rows.length > 0;
-    empty.textContent = opponentCache.rows.length ? 'Nema protivnika za odabranu pretragu.' : 'Nema protivnika za odabrane filtre.';
-    document.getElementById('h2h-opponents-table-wrap').hidden = !rows.length;
   }
   function render() {
     var a = bySlug.get(state.a), b = bySlug.get(state.b);
@@ -239,10 +183,6 @@
     else url.searchParams.delete('series');
     if (state.category !== 'all') url.searchParams.set('cat', state.category);
     else url.searchParams.delete('cat');
-    if (state.order !== 'meetings') url.searchParams.set('sort', state.order);
-    else url.searchParams.delete('sort');
-    if (opponentSearch.value.trim()) url.searchParams.set('q', opponentSearch.value.trim());
-    else url.searchParams.delete('q');
     window.history.replaceState(null, '', url);
     categoryButtons.forEach(function (button) {
       var selected = button.dataset.h2hCategory === state.category;
@@ -256,7 +196,17 @@
       button.classList.toggle('active', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
-    renderOpponents(a && !b ? a : b && !a ? b : null, start, end);
+    var back = document.getElementById('h2h-profile-return');
+    back.parentElement.hidden = params.get('source') !== 'profile' || !a;
+    if (a) {
+      var profileURL = new URL(baseUrl + '/players/' + encodeURIComponent(a.slug) + '/', location.origin);
+      profileURL.searchParams.set('view', 'opponents');
+      ['q', 'sort'].forEach(function (key) { if (params.get(key)) profileURL.searchParams.set(key, params.get(key)); });
+      if (narrowed) { profileURL.searchParams.set('from', start); profileURL.searchParams.set('to', end); }
+      if (state.category !== 'all') profileURL.searchParams.set('cat', state.category);
+      if (state.series) profileURL.searchParams.set('series', state.series);
+      back.href = profileURL;
+    }
     var result = HeadToHead.compare(data.events, a, b, start, end, state.series, state.category);
     var empty = document.getElementById('h2h-empty');
     empty.hidden = !a || !b || result.rows.length > 0;
@@ -346,13 +296,6 @@
   }
   from.addEventListener('input', render);
   to.addEventListener('input', render);
-  opponentSearch.addEventListener('input', render);
-  opponentOrder.addEventListener('change', function () { state.order = this.value; render(); });
-  document.getElementById('h2h-overview-back').addEventListener('click', function () {
-    setPlayer('b', '');
-    render();
-    revealOverview();
-  });
   document.getElementById('h2h-reset').addEventListener('click', function () {
     from.value = minYear; to.value = maxYear; render();
   });
@@ -367,5 +310,4 @@
     });
   });
   render();
-  revealOverview();
 })();

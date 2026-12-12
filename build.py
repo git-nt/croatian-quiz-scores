@@ -414,15 +414,38 @@ def build(base_url: str = ""):
         }
         for p in players_sorted
     ]
+    h2h_events = [{"key": t.key, "label": event_label(t.key, t.label),
+                   "series": series_code_from_key(t.key),
+                   "category": SERIES_BY_CODE[series_code_from_key(t.key)].category,
+                   "year": int(t.year) if t.year else None}
+                  for t in reversed(data.tournaments)]
+    rank_players = {p["slug"]: {"name": p["name"], "slug": p["slug"],
+                    "results": {key: {"rank": result["rank"]} for key, result in p["results"].items()}}
+                    for p in h2h_players}
+    h2h_fields = {}
+    for participant in rank_players.values():
+        for key in participant["results"]:
+            h2h_fields.setdefault(key, []).append(participant)
+
+    def profile_opponent_data(slug):
+        selected = rank_players.get(slug)
+        if not selected or not selected["results"]:
+            return None
+        opponents = {}
+        for key in selected["results"]:
+            for other in h2h_fields.get(key, []):
+                if other["slug"] == slug:
+                    continue
+                row = opponents.setdefault(other["slug"], {"name": other["name"], "slug": other["slug"], "results": {}})
+                row["results"][key] = other["results"][key]
+        return {"player": selected, "players": [selected, *opponents.values()],
+                "events": [event for event in h2h_events if event["key"] in selected["results"]]}
+
     write_page("h2h", "h2h.html", {
         "title": "Međusobni omjer",
         "h2h_data": {
             "players": h2h_players,
-            "events": [{"key": t.key, "label": event_label(t.key, t.label),
-                        "series": series_code_from_key(t.key),
-                        "category": SERIES_BY_CODE[series_code_from_key(t.key)].category,
-                        "year": int(t.year) if t.year else None}
-                       for t in reversed(data.tournaments)],
+            "events": h2h_events,
         },
         "player_options": [{"name": p["name"], "slug": p["slug"]} for p in h2h_players],
         "h2h_series": [s for s in SERIES if any(series_code_from_key(t.key) == s.code for t in data.tournaments)],
@@ -524,10 +547,13 @@ def build(base_url: str = ""):
             data, p, tl_active_series, tl_defunct_series
         )
 
+        opponent_data = profile_opponent_data(slug)
         write_page(f"players/{slug}", "player.html", {
             "title": p.name,
             "player": p,
             "current_slug": slug,
+            "opponent_data": opponent_data,
+            "opponent_series": [s for s in SERIES if opponent_data and any(event["series"] == s.code for event in opponent_data["events"])],
             "player_options": player_options,
             "podium": podium,
             "edp_medals": edp_medals,

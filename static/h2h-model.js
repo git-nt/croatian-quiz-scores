@@ -35,7 +35,9 @@
 
   function opponents(events, players, player, from, to, series, category) {
     if (!player) return [];
-    return players.filter(function (other) { return other.slug !== player.slug; }).map(function (other) {
+    // Match the canonical identity used by the detailed view's slug lookup.
+    var unique = new Map(players.map(function (other) { return [other.slug, other]; }));
+    return Array.from(unique.values()).filter(function (other) { return other.slug !== player.slug; }).map(function (other) {
       var result = compare(events, player, other, from, to, series, category);
       return { player: other, wins: result.winsA, losses: result.winsB, ties: result.ties,
         played: result.rows.length, winRate: result.rows.length ? result.winsA / result.rows.length : 0 };

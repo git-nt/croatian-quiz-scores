@@ -58,7 +58,10 @@
         return;
       }
       if (currentSlug && slug === currentSlug) return;
-      window.location.href = baseUrl + '/players/' + encodeURIComponent(slug) + '/';
+      var opponentView = document.querySelector('[data-player-opponents]') &&
+        new URLSearchParams(window.location.search).get('view') === 'opponents';
+      window.location.href = baseUrl + '/players/' + encodeURIComponent(slug) + '/' +
+        (opponentView ? '?view=opponents' : '');
     }
 
     function closeList() {
