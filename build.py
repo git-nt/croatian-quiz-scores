@@ -129,6 +129,10 @@ def build(base_url: str = ""):
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
 
+    # Search Console verification files must remain available at the site root.
+    for verification_file in BASE.glob("google*.html"):
+        shutil.copy2(verification_file, OUT / verification_file.name)
+
     static_src = BASE / "static"
     if static_src.exists():
         shutil.copytree(static_src, OUT / "static")
