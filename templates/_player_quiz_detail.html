@@ -2,7 +2,7 @@
 <div id="quiz-{{ c.key }}" class="player-quiz-detail" popover="auto" role="dialog" aria-labelledby="quiz-title-{{ c.key }}">
   <strong id="quiz-title-{{ c.key }}">{{ c.label }}</strong>
   <dl>
-    <div><dt>Plasman</dt><dd>{{ c.rank }}.{% if c.total_n %} / {{ c.total_n }}{% endif %}</dd></div>
+    <div><dt>Plasman</dt><dd>{{ c.rank }}{% if c.total_n %}/{{ c.total_n }}{% endif %}</dd></div>
     {% if c.finalist %}
     <div><dt>Osnovni dio</dt><dd>{{ c.regular }}</dd></div>
     {% if c.final_points is not none %}<div><dt>Finale</dt><dd>{{ '%g' | format(c.final_points) }}</dd></div>{% endif %}
