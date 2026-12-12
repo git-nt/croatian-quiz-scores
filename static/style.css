@@ -444,9 +444,9 @@ nav.top a.active {
   color: #fff;
 }
 
-nav.top a.nav-h2h { background: #e5e7eb; }
-nav.top a.nav-h2h:hover { background: #d1d5db; border-color: #b6bdc7; color: var(--text); }
-nav.top a.nav-h2h.active { background: #e5e7eb; border-color: #1e3a5f; color: #1e3a5f; box-shadow: inset 0 0 0 1px #1e3a5f; }
+nav.top a.nav-h2h, nav.top a.nav-elo { background: #e5e7eb; }
+nav.top a.nav-h2h:hover, nav.top a.nav-elo:hover { background: #d1d5db; border-color: #b6bdc7; color: var(--text); }
+nav.top a.nav-h2h.active, nav.top a.nav-elo.active { background: #e5e7eb; border-color: #1e3a5f; color: #1e3a5f; box-shadow: inset 0 0 0 1px #1e3a5f; }
 
 h2 {
   font-size: 1.1rem;
