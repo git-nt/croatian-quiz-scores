@@ -467,6 +467,13 @@ def build(base_url: str = ""):
         "h2h_series": [s for s in SERIES if any(series_code_from_key(t.key) == s.code for t in data.tournaments)],
     })
 
+    write_page("mini-league", "mini_league.html", {
+        "title": "Mini liga",
+        "league_data": {"players": h2h_players, "events": h2h_events},
+        "player_options": [{"name": p["name"], "slug": p["slug"]} for p in h2h_players],
+        "league_series": [s for s in SERIES if any(series_code_from_key(t.key) == s.code for t in data.tournaments)],
+    })
+
     # ── Medals ──
     team_podiums_sorted = []
     for _sc, _entries in _all_team_raw.items():

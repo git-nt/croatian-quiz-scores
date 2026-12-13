@@ -7,6 +7,7 @@
   <title>{% block title %}{{ title }}{% endblock %} · Hrvatski kvizovi – statistike i rezultati</title>
   <link rel="icon" href="{{ base_url }}/static/favicon.ico" sizes="any" />
   <link rel="stylesheet" href="{{ static_url('style.css') }}" />
+  {% block extra_styles %}{% endblock %}
 </head>
 <body>
   <header class="site-bar">
@@ -20,6 +21,7 @@
       <a href="{{ base_url }}/medals/">Medalje</a>
       <a href="{{ base_url }}/events/">Događaji</a>
       <a class="nav-h2h" href="{{ base_url }}/h2h/">H2H</a>
+      <a class="nav-h2h" href="{{ base_url }}/mini-league/">Mini liga</a>
     </nav>
     <main>
       {% block body %}{% endblock %}
