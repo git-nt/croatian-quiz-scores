@@ -163,6 +163,18 @@
 <details id="player-results-panel">
 <summary>Rezultati</summary>
 <div class="player-section-body">
+<div class="results-filter-wrap" id="results-filter-controls">
+  <div class="results-tier-all">
+    <button type="button" class="results-btn results-btn-all active" id="results-all" aria-expanded="false" aria-controls="results-filter-options">Sve<span class="results-filter-chevron" aria-hidden="true"></span></button>
+  </div>
+  <div id="results-filter-options" hidden>
+    <div class="results-tier-cats" role="group" aria-label="Vrsta kviza">
+      <button type="button" class="results-btn results-btn-cat" data-results-category="live" aria-pressed="false">Open kvizovi</button>
+      <button type="button" class="results-btn results-btn-cat" data-results-category="hks" aria-pressed="false">HKS</button>
+    </div>
+    <div class="pill-bar results-pill-bar" id="series-pills" role="group" aria-label="Filtriraj po kvizu" hidden></div>
+  </div>
+</div>
 <div class="results-toolbar">
 {% if has_chart %}
 <div class="chart-toggle results-view-toggle" role="tablist" aria-label="Prikaz rezultata">
@@ -171,15 +183,6 @@
   <button type="button" class="chart-toggle-btn" id="results-rank-tab" data-results-view="rank" role="tab" aria-selected="false" aria-controls="history" tabindex="-1">Plasman</button>
 </div>
 {% endif %}
-<select id="results-quiz" aria-label="Filtriraj rezultate po kvizu">
-  <option value="all">Svi kvizovi</option>
-  <optgroup label="Open kvizovi">
-    <option value="live">Svi Open kvizovi</option>
-  </optgroup>
-  <optgroup label="HKS">
-    <option value="hks">Svi HKS kvizovi</option>
-  </optgroup>
-</select>
 </div>
 <div id="results-tabs">
   <div id="results-overview"{% if has_chart %} role="tabpanel" aria-labelledby="results-overview-tab"{% endif %}>
