@@ -28,7 +28,7 @@
   [from, to].forEach(function (slider) { slider.min = minYear; slider.max = maxYear; });
   from.value = initialYear('from', minYear); to.value = initialYear('to', maxYear);
   var base = root.dataset.baseUrl || '';
-  var number = new Intl.NumberFormat('hr-HR', { maximumFractionDigits: 2 });
+  var number = new Intl.NumberFormat('hr-HR', { maximumFractionDigits: 2, useGrouping: false });
 
   function node(parent, tag, text, className) {
     var element = document.createElement(tag);
