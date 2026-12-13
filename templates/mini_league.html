@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ static_url('mini-league.css') }}" />{% endblock %}
+{% block body %}
+<section class="mini-league" data-mini-league data-base-url="{{ base_url }}">
+  <header class="h2h-heading">
+    <h1>Mini liga</h1>
+    <p>Kreirajte ligu od 2 do 8 igrača. Uključuju se samo kvizovi na kojima su svi nastupili.</p>
+  </header>
+  <script type="application/json" id="league-data">{{ league_data | tojson }}</script>
+  <div class="league-roster league-card">
+    <div class="league-roster-heading"><label for="league-player">Dodajte igrače</label><span id="league-player-count">0/8</span></div>
+    <div class="player-combobox" data-player-combobox data-player-select id="league-picker">
+      <script type="application/json" class="player-combobox-data">{{ player_options | tojson }}</script>
+      <div class="player-combobox-field">
+        <input id="league-player" class="player-combobox-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Tražite igrača…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="league-player-list" />
+        <ul id="league-player-list" class="player-combobox-list" role="listbox" hidden></ul>
+      </div>
+    </div>
+    <ul class="league-players" id="league-players" aria-label="Igrači u ligi"></ul>
+    <p class="league-status" id="league-status" role="status">Odaberite od 2 do 8 igrača.</p>
+  </div>
+  <div class="league-filters">
+    <div class="tab-bar medals-filter-tier-all" role="group" aria-label="Svi kvizovi">
+      <button type="button" class="tab-btn medals-btn-all active" data-league-category="all" aria-pressed="true">Sve</button>
+    </div>
+    <div class="tab-bar medals-filter-sub" role="group" aria-label="Vrsta kviza">
+      <button type="button" class="tab-btn medals-sub-cat" data-league-category="live" aria-pressed="false">Open kvizovi</button>
+      <button type="button" class="tab-btn medals-sub-cat" data-league-category="hks" aria-pressed="false">HKS</button>
+    </div>
+    <div class="pill-bar medals-filter-pills" id="league-series" role="group" aria-label="Filtriraj po kvizu" hidden>
+      <button type="button" class="pill-btn medals-pill-all active" data-league-series="" aria-pressed="true">Sve</button>
+      {% for s in league_series %}
+      <button type="button" class="pill-btn medals-pill-series" data-league-series="{{ s.code }}" data-category="{{ s.category }}" aria-pressed="false">{{ s.name }}</button>
+      {% endfor %}
+    </div>
+    <div class="medals-years" id="league-years">
+      <div class="year-range">
+        <span class="year-val" id="league-year-from"></span>
+        <div class="year-slider">
+          <div class="year-track"><div class="year-fill" id="league-year-fill"></div></div>
+          <input type="range" id="league-from" step="1" aria-label="Od godine" />
+          <input type="range" id="league-to" step="1" aria-label="Do godine" />
+        </div>
+        <span class="year-val" id="league-year-to"></span>
+        <button type="button" class="medals-years-reset" id="league-reset-years" title="Sve godine" aria-label="Sve godine" hidden>×</button>
+      </div>
+    </div>
+  </div>
+  <div class="league-empty" id="league-empty" role="status" hidden></div>
+  <div id="league-results" hidden>
+    <section class="league-card league-standings" aria-labelledby="league-standings-title">
+      <div class="league-section-heading"><h2 id="league-standings-title">Poredak</h2><span id="league-quiz-count"></span></div>
+      <div class="league-table-scroll" tabindex="0" role="region" aria-label="Poredak mini lige">
+        <table class="league-table">
+          <caption class="h2h-sr-only">Pobjede, neriješeno, porazi, postignuti kviz-bodovi, razlika kviz-bodova i bodovi u ligi.</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Igrač</th><th scope="col" aria-label="Pobjede" title="Pobjede">Pob.</th><th scope="col" aria-label="Neriješeno" title="Neriješeno">Ner.</th><th scope="col" aria-label="Porazi" title="Porazi">Por.</th><th scope="col" aria-label="Postignuti kviz-bodovi" title="Ukupno postignutih kviz-bodova kroz sve susrete">Ukupno</th><th scope="col" aria-label="Razlika kviz-bodova" title="Postignuti bodovi minus bodovi protivnika">+/-</th><th scope="col" aria-label="Bodovi u ligi" title="Bodovi u ligi: pobjeda 3, neriješeno 1">Bodovi</th></tr></thead>
+          <tbody id="league-standings"></tbody>
+        </table>
+      </div>
+      <p class="league-rule">Pobjeda 3 · neriješeno 1 · poraz 0. Kod izjednačenja odlučuje međusobni omjer.</p>
+      <p class="league-score-key">Ukupno = postignuti kviz-bodovi kroz sve susrete. +/- = postignuti bodovi − bodovi protivnika. Ako je samo jedan igrač finalist, računaju se bodovi osnovnog dijela.</p>
+      <p class="league-score-key" id="league-incomplete-scores" hidden>* Djelomičan zbroj iz susreta s poznatim bodovima obaju igrača. — Bodovi nisu dostupni.</p>
+      <div class="league-share"><button type="button" id="league-share">Kopiraj poveznicu</button><span id="league-share-status" role="status"></span></div>
+      <input id="league-share-url" type="text" readonly aria-label="Poveznica na ligu" hidden />
+    </section>
+    <section class="league-card league-matrix" aria-labelledby="league-matrix-title">
+      <div class="league-section-heading"><h2 id="league-matrix-title">Svatko sa svakim</h2></div>
+      <p class="league-record-key">Pobjede–neriješeno–porazi igrača u retku.</p>
+      <div class="league-table-scroll" tabindex="0" role="region" aria-label="Svi međusobni omjeri">
+        <table class="league-table league-matchups" id="league-matrix"></table>
+      </div>
+    </section>
+  </div>
+  <details class="league-card league-events" id="league-events-panel" hidden>
+    <summary>Rezultati po kvizu <span id="league-events-count"></span></summary>
+    <div class="league-event-actions"><button type="button" id="league-select-all">Uključi sve</button></div>
+    <ul id="league-events"></ul>
+  </details>
+  <noscript><p>Za izradu mini lige uključite JavaScript u pregledniku.</p></noscript>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ static_url('mini-league-model.js') }}" defer></script>
+<script src="{{ static_url('mini-league.js') }}" defer></script>
+<script src="{{ static_url('player-combobox.js') }}" defer></script>
+{% endblock %}

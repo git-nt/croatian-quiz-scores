@@ -72,9 +72,11 @@
     /** Empty query → full list (like a native select). Otherwise substring filter. */
     function filter(q) {
       var n = fold(q.trim());
-      if (!n) return sorted.slice();
+      var excluded = new Set((root.getAttribute('data-exclude-slugs') || '').split(',').filter(Boolean));
+      if (!n) return sorted.filter(function (p) { return !excluded.has(p.slug); });
       var out = [];
       for (var i = 0; i < sorted.length; i++) {
+        if (excluded.has(sorted[i].slug)) continue;
         if (fold(sorted[i].name).indexOf(n) !== -1) out.push(sorted[i]);
         if (out.length >= MAX_FILTERED) break;
       }
