@@ -39,10 +39,11 @@
     </div>
   </div>
   <p id="opponents-empty" class="h2h-empty" role="status" hidden></p>
+  <p class="opponents-record-key">Omjer: pobjede–neriješeno–porazi</p>
   <div class="player-opponents-table-wrap" id="opponents-table-wrap" role="region" aria-label="Međusobni omjeri sa svim igračima" tabindex="0">
     <table class="data player-opponents-table">
-      <caption class="h2h-sr-only">Pobjede igrača {{ player.name }} : pobjede drugog igrača. Kliknite igrača za detaljnu usporedbu.</caption>
-      <thead><tr><th scope="col">Igrač</th><th scope="col" title="Pobjede igrača {{ player.name }} : pobjede drugog igrača">Omjer</th><th scope="col">Kvizovi</th><th scope="col" aria-label="Postotak pobjeda" title="Postotak pobjeda">%</th></tr></thead>
+      <caption class="h2h-sr-only">Pobjede–neriješeno–porazi igrača {{ player.name }}. Kliknite igrača za detaljnu usporedbu.</caption>
+      <thead><tr><th scope="col">Igrač</th><th scope="col" title="Pobjede–neriješeno–porazi igrača {{ player.name }}">Omjer</th><th scope="col">Kvizovi</th><th scope="col" aria-label="Postotak pobjeda" title="Postotak pobjeda">% pobjeda</th></tr></thead>
       <tbody id="opponents-rows"></tbody>
     </table>
   </div>

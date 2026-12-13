@@ -239,7 +239,7 @@
     text('h2h-wins-a', result.winsA);
     text('h2h-wins-b', result.winsB);
     text('h2h-ties', result.ties);
-    document.getElementById('h2h-ties').parentElement.hidden = result.ties === 0;
+    document.querySelector('.h2h-scoreline').setAttribute('aria-label', a.name + ': ' + result.winsA + ' pobjeda, ' + result.ties + ' neriješeno, ' + b.name + ': ' + result.winsB + ' pobjeda');
     ['a', 'b'].forEach(function (side) {
       var player = side === 'a' ? a : b;
       var link = document.getElementById('h2h-name-' + side);

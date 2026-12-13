@@ -161,23 +161,29 @@
 <div class="player-profile-sections">
 <section class="player-profile-section" id="results">
 <details id="player-results-panel">
-<summary>Rezultati po kvizu</summary>
+<summary>Rezultati</summary>
 <div class="player-section-body">
-<div class="tabs" id="results-tabs">
-  <div class="results-filter-wrap">
-    <div class="results-tier-all">
-      <button class="results-btn results-btn-all active" data-tab="all">Sve</button>
-    </div>
-    <div class="results-tier-cats" id="results-tier-cats">
-      <button class="results-btn results-btn-cat" data-tab="live">Open kvizovi</button>
-      <button class="results-btn results-btn-cat" data-tab="hks">HKS</button>
-    </div>
-  </div>
-  <div class="pill-bar results-pill-bar" id="series-pills" hidden></div>
+<div class="results-toolbar">
+{% if has_chart %}
+<div class="chart-toggle results-view-toggle" role="tablist" aria-label="Prikaz rezultata">
+  <button type="button" class="chart-toggle-btn active" id="results-overview-tab" data-results-view="overview" role="tab" aria-selected="true" aria-controls="results-overview">Pregled</button>
+  <button type="button" class="chart-toggle-btn" id="results-percentile-tab" data-results-view="percentile" role="tab" aria-selected="false" aria-controls="history" tabindex="-1">Centil</button>
+  <button type="button" class="chart-toggle-btn" id="results-rank-tab" data-results-view="rank" role="tab" aria-selected="false" aria-controls="history" tabindex="-1">Plasman</button>
+</div>
+{% endif %}
+<select id="results-quiz" aria-label="Filtriraj rezultate po kvizu">
+  <option value="all">Svi kvizovi</option>
+  <optgroup label="Open kvizovi">
+    <option value="live">Svi Open kvizovi</option>
+  </optgroup>
+  <optgroup label="HKS">
+    <option value="hks">Svi HKS kvizovi</option>
+  </optgroup>
+</select>
+</div>
+<div id="results-tabs">
+  <div id="results-overview"{% if has_chart %} role="tabpanel" aria-labelledby="results-overview-tab"{% endif %}>
   <div class="history-block">
-  <div class="legend" id="finalist-legend">
-    <span class="legend-item"><span class="legend-swatch rank-final"></span> finalist na open kvizu</span>
-  </div>
   <div class="scroll-x">
   <table class="data player-history">
     <thead>
@@ -214,6 +220,9 @@
     </tbody>
   </table>
   </div>
+  <div class="legend" id="finalist-legend">
+    <span class="legend-item"><span class="legend-swatch rank-final"></span> finalist na open kvizu</span>
+  </div>
   <ul class="muted small series-key">
   {%- for s in series if (s.code == "wqc" or s.code == "cro" or s.code == "ovako") and s.code != "ovako" and s.code != "oo" and s.name != s.blurb %}
     <li>{{ s.name }} — {{ s.blurb }}</li>
@@ -227,34 +236,13 @@
   </ul>
   </div>
 </div>
-</div>
-</details>
-</section>
-{% endif %}
-
 {% if has_chart %}
-<section class="player-profile-section" id="history">
-<details id="player-chart-panel">
-<summary>Rezultati kroz vrijeme</summary>
-<div class="player-section-body">
-<div class="tabs" id="chart-tabs">
-  <div class="results-filter-wrap">
-    <div class="results-tier-all">
-      <button class="results-btn results-btn-all active" data-tab="all">Sve</button>
-    </div>
-    <div class="results-tier-cats">
-      <button class="results-btn results-btn-cat" data-tab="live">Open kvizovi</button>
-      <button class="results-btn results-btn-cat" data-tab="hks">HKS</button>
-    </div>
-  </div>
-  <div class="pill-bar results-pill-bar" id="chart-series-pills" hidden></div>
-</div>
-<div class="chart-toggle" id="chart-toggle" role="tablist" aria-label="Prikaz grafa">
-  <button type="button" class="chart-toggle-btn active" data-mode="percentile" role="tab" aria-selected="true">Centil</button>
-  <button type="button" class="chart-toggle-btn" data-mode="rank" role="tab" aria-selected="false">Plasman</button>
-</div>
+<div id="history" role="tabpanel" aria-labelledby="results-percentile-tab" hidden>
 <div class="chart-wrap">
   <canvas id="rank-chart"></canvas>
+</div>
+</div>
+{% endif %}
 </div>
 </div>
 </details>
@@ -284,12 +272,10 @@
   const allSeries = {{ chart_series_js }};
   const allScores = {{ chart_scores_js }};
   const ctx = document.getElementById('rank-chart');
-  const toggle = document.getElementById('chart-toggle');
   if (!ctx || typeof Chart === 'undefined') return;
 
   const RANK_COLOR = '#2563eb';
   const PCT_COLOR  = '#0f766e';
-  const seriesLabel = { sova:'SOVA', mmm:'MMM', oo:'Osijek Open', wqc:'WQC', cro:'Croatian Open', zimko:'ZIMKO', ovako:'OVaKO' };
 
   // Active view arrays (filtered subset of the all* arrays).
   let labels = allLabels, ranks = allRanks, totals = allTotals, percentiles = allPercentiles;
@@ -406,165 +392,27 @@
     chart.update();
   }
 
-  if (toggle) {
-    toggle.addEventListener('click', function (e) {
-      const btn = e.target.closest('.chart-toggle-btn');
-      if (!btn) return;
-      toggle.querySelectorAll('.chart-toggle-btn').forEach(function (b) {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
-      mode = btn.dataset.mode;
+  const resultsPanel = document.getElementById('player-results-panel');
+  function showChart() {
+    if (resultsPanel.open && !document.getElementById('history').hidden) {
+      initializeChart();
       render();
-    });
-  }
-
-  // Event-type and series filtering.
-  const chartTabs = document.getElementById('chart-tabs');
-  const chartPills = document.getElementById('chart-series-pills');
-
-  function buildPills(cat) {
-    chartPills.innerHTML = '';
-    const seen = [];
-    for (let i = 0; i < allCats.length; i++) {
-      if (allCats[i] === cat && seen.indexOf(allSeries[i]) === -1) seen.push(allSeries[i]);
     }
-    if (seen.length <= 1) { chartPills.hidden = true; return; }
-    const allBtn = document.createElement('button');
-    allBtn.className = 'pill-btn active';
-    allBtn.textContent = 'Sve';
-    allBtn.dataset.series = '';
-    chartPills.appendChild(allBtn);
-    seen.forEach(function (code) {
-      const btn = document.createElement('button');
-      btn.className = 'pill-btn';
-      btn.textContent = seriesLabel[code] || code.toUpperCase();
-      btn.dataset.series = code;
-      chartPills.appendChild(btn);
-    });
-    chartPills.hidden = false;
   }
-
-  if (chartTabs) {
-    chartTabs.addEventListener('click', function (e) {
-      const btn = e.target.closest('.results-btn');
-      if (!btn) return;
-      chartTabs.querySelectorAll('.results-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      activeCat = btn.dataset.tab;
-      activeSeries = '';
-      if (activeCat === 'all') { chartPills.hidden = true; chartPills.innerHTML = ''; }
-      else buildPills(activeCat);
-      applyFilter();
-      render();
-    });
-
-    chartPills.addEventListener('click', function (e) {
-      const btn = e.target.closest('.pill-btn');
-      if (!btn) return;
-      chartPills.querySelectorAll('.pill-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      activeSeries = btn.dataset.series;
-      applyFilter();
-      render();
-    });
-  }
-  const chartPanel = document.getElementById('player-chart-panel');
-  chartPanel.addEventListener('toggle', function () {
-    if (chartPanel.open) { initializeChart(); render(); }
+  resultsPanel.addEventListener('player-results-change', function (event) {
+    activeCat = event.detail.category;
+    activeSeries = event.detail.series;
+    if (event.detail.view !== 'overview') mode = event.detail.view;
+    applyFilter();
+    showChart();
   });
-  if (chartPanel.open) initializeChart();
+  resultsPanel.addEventListener('toggle', showChart);
 })();
 </script>
 {% endif %}
-<script>
-(function () {
-  const tabs     = document.getElementById('results-tabs');
-  const pills    = document.getElementById('series-pills');
-  const finLegend = document.getElementById('finalist-legend');
-
-  function updateFinalistLegend(cat) {
-    if (finLegend) finLegend.style.display = (cat === 'hks') ? 'none' : '';
-  }
-
-  // Pretty labels for series codes
-  const seriesLabel = { sova:'SOVA', mmm:'MMM', oo:'Osijek Open', wqc:'WQC', cro:'Croatian Open', zimko:'ZIMKO', ovako:'OVaKO' };
-
-  function applyFilter(cat, series) {
-    tabs.querySelectorAll('tbody tr').forEach(function (row) {
-      const catMatch    = cat === 'all' || row.dataset.cat === cat;
-      const seriesMatch = !series || row.dataset.series === series;
-      row.hidden = !(catMatch && seriesMatch);
-    });
-    const hideFinal = cat === 'hks' || (series && tabs.querySelector('tr[data-series="' + series + '"]') && tabs.querySelector('tr[data-series="' + series + '"]').dataset.cat === 'hks');
-    tabs.querySelectorAll('.col-final').forEach(function (cell) {
-      cell.hidden = hideFinal;
-    });
-  }
-
-  function buildPills(cat) {
-    pills.innerHTML = '';
-    // Collect distinct series codes present for this cat
-    const seen = [];
-    tabs.querySelectorAll('tbody tr').forEach(function (row) {
-      if (row.dataset.cat === cat && !seen.includes(row.dataset.series)) {
-        seen.push(row.dataset.series);
-      }
-    });
-    if (seen.length <= 1) { pills.hidden = true; return; }
-    // "All" pill first
-    const allBtn = document.createElement('button');
-    allBtn.className = 'pill-btn active';
-    allBtn.textContent = 'Sve';
-    allBtn.dataset.series = '';
-    pills.appendChild(allBtn);
-    seen.forEach(function (code) {
-      const btn = document.createElement('button');
-      btn.className = 'pill-btn';
-      btn.textContent = seriesLabel[code] || code.toUpperCase();
-      btn.dataset.series = code;
-      pills.appendChild(btn);
-    });
-    pills.hidden = false;
-  }
-
-  if (tabs) {
-    tabs.addEventListener('click', function (e) {
-      const btn = e.target.closest('.results-btn');
-      if (btn) {
-        tabs.querySelectorAll('.results-btn').forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        const cat = btn.dataset.tab;
-        if (cat === 'all') { pills.hidden = true; pills.innerHTML = ''; }
-        else buildPills(cat);
-        applyFilter(cat, '');
-        updateFinalistLegend(cat);
-      }
-    });
-
-    pills.addEventListener('click', function (e) {
-      const btn = e.target.closest('.pill-btn');
-      if (!btn) return;
-      pills.querySelectorAll('.pill-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      const activeCat = tabs.querySelector('.results-btn.active').dataset.tab;
-      const series = btn.dataset.series;
-      // If filtering to a single HKS series, hide final col; if single live series, show it
-      const isHksSeries = series && tabs.querySelector('tr[data-series="' + series + '"]') && tabs.querySelector('tr[data-series="' + series + '"]').dataset.cat === 'hks';
-      const hideFinal = activeCat === 'hks' || isHksSeries;
-      updateFinalistLegend(isHksSeries ? 'hks' : activeCat);
-      tabs.querySelectorAll('tbody tr').forEach(function (row) {
-        row.hidden = (row.dataset.cat !== activeCat) || (series !== '' && row.dataset.series !== series);
-      });
-      tabs.querySelectorAll('.col-final').forEach(function (cell) {
-        cell.hidden = hideFinal;
-      });
-    });
-  }
-})();
-</script>
+{% if history %}
+<script src="{{ static_url('player-results.js') }}" defer></script>
+{% endif %}
 <script src="{{ static_url('player-combobox.js') }}" defer></script>
 {% if opponent_data %}
 <script src="{{ static_url('h2h-model.js') }}" defer></script>

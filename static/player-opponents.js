@@ -87,9 +87,9 @@
       var url = applyParams(new URL(root.dataset.baseUrl + '/h2h/', location.origin));
       url.searchParams.set('p1', data.player.slug); url.searchParams.set('p2', row.player.slug); url.searchParams.set('source', 'profile');
       link.href = url;
-      var record = cell(tr, 'td', row.wins + ' : ' + row.losses);
+      var record = cell(tr, 'td', row.wins + '–' + row.ties + '–' + row.losses);
       record.className = 'opponent-record' + (row.wins > row.losses ? ' opponent-ahead' : row.wins < row.losses ? ' opponent-behind' : '');
-      record.title = data.player.name + ': ' + row.wins + ' pobjeda, ' + row.losses + ' poraza, ' + row.ties + ' neriješeno';
+      record.title = data.player.name + ': ' + row.wins + ' pobjeda, ' + row.ties + ' neriješeno, ' + row.losses + ' poraza';
       cell(tr, 'td', row.played);
       cell(tr, 'td', percent.format(row.winRate * 100) + '%');
     });
