@@ -477,6 +477,9 @@ nav.top a.active {
 nav.top a.nav-h2h { background: #e5e7eb; }
 nav.top a.nav-h2h:hover { background: #d1d5db; border-color: #b6bdc7; color: var(--text); }
 nav.top a.nav-h2h.active { background: #e5e7eb; border-color: #1e3a5f; color: #1e3a5f; box-shadow: inset 0 0 0 1px #1e3a5f; }
+nav.top a.nav-mini-league { background: #edf7f2; border-color: #b8d5c6; color: #32644d; }
+nav.top a.nav-mini-league:hover { background: #e0efe7; border-color: #81ad96; color: #28563f; }
+nav.top a.nav-mini-league.active { background: #e0efe7; border-color: #55876c; color: #28563f; box-shadow: inset 0 0 0 1px #55876c; }
 
 h2 {
   font-size: 1.1rem;
