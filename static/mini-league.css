@@ -28,6 +28,7 @@
 .league-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; font-size: 0.85rem; }
 .league-table th, .league-table td { border-bottom: 1px solid #e5e7eb; padding: 0.6rem 0.65rem; text-align: center; }
 .league-table thead th { background: #f6f7f9; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
+.league-standings .league-table thead th:not(:nth-child(2)) { text-align: center; }
 .league-table thead th span { display: block; font-size: 0.6rem; margin-top: 0.1rem; }
 .league-table tbody th { font-weight: 500; text-align: left; overflow-wrap: anywhere; }
 .league-standings .league-table { min-width: 34rem; }
@@ -36,7 +37,7 @@
 .league-standings .league-table thead th:nth-child(n+3):nth-child(-n+5) { width: 2.6rem; }
 .league-standings .league-table th:nth-child(6) { width: 4.5rem; }
 .league-standings .league-table th:nth-child(7) { width: 4.3rem; }
-.league-standings .league-table th:last-child { width: 3.3rem; }
+.league-standings .league-table th:last-child { width: 4rem; }
 .league-standings .league-table tr > th:nth-child(2) { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 #e5e7eb; }
 .league-standings .league-table thead th:nth-child(2) { background: #f6f7f9; }
 .league-standings .league-table .league-leader > th:nth-child(2) { background: #edf3fa; }
