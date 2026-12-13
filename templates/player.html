@@ -157,41 +157,12 @@
 <p class="muted">Nema individualnih nastupa.</p>
 {% endif %}
 
-{% if has_chart %}
-<section class="player-profile-section" id="rezultati-kroz-vrijeme">
-<details id="player-chart-panel" open>
-<summary>Individualni rezultati kroz vrijeme</summary>
-<div class="player-section-body">
-<div class="tabs" id="chart-tabs">
-  <div class="results-filter-wrap">
-    <div class="results-tier-all">
-      <button class="results-btn results-btn-all active" data-tab="all">Sve</button>
-    </div>
-    <div class="results-tier-cats">
-      <button class="results-btn results-btn-cat" data-tab="live">Open kvizovi</button>
-      <button class="results-btn results-btn-cat" data-tab="hks">HKS</button>
-    </div>
-  </div>
-  <div class="pill-bar results-pill-bar" id="chart-series-pills" hidden></div>
-</div>
-<div class="chart-toggle" id="chart-toggle" role="tablist" aria-label="Prikaz grafa">
-  <button type="button" class="chart-toggle-btn active" data-mode="percentile" role="tab" aria-selected="true">Centil</button>
-  <button type="button" class="chart-toggle-btn" data-mode="rank" role="tab" aria-selected="false">Plasman</button>
-</div>
-<div class="chart-wrap">
-  <canvas id="rank-chart"></canvas>
-</div>
-</div>
-</details>
-</section>
-{% endif %}
 {% if history %}
-<section class="player-profile-section" id="individualni-rezultati">
+<div class="player-profile-sections">
+<section class="player-profile-section" id="results">
 <details id="player-results-panel">
-<summary>Individualni rezultati</summary>
+<summary>Rezultati po kvizu</summary>
 <div class="player-section-body">
-<p class="muted small">Samo kvizovi na kojima je igrač nastupio, poredani kronološki.</p>
-
 <div class="tabs" id="results-tabs">
   <div class="results-filter-wrap">
     <div class="results-tier-all">
@@ -261,14 +232,43 @@
 </section>
 {% endif %}
 
+{% if has_chart %}
+<section class="player-profile-section" id="history">
+<details id="player-chart-panel" open>
+<summary>Rezultati kroz vrijeme</summary>
+<div class="player-section-body">
+<div class="tabs" id="chart-tabs">
+  <div class="results-filter-wrap">
+    <div class="results-tier-all">
+      <button class="results-btn results-btn-all active" data-tab="all">Sve</button>
+    </div>
+    <div class="results-tier-cats">
+      <button class="results-btn results-btn-cat" data-tab="live">Open kvizovi</button>
+      <button class="results-btn results-btn-cat" data-tab="hks">HKS</button>
+    </div>
+  </div>
+  <div class="pill-bar results-pill-bar" id="chart-series-pills" hidden></div>
+</div>
+<div class="chart-toggle" id="chart-toggle" role="tablist" aria-label="Prikaz grafa">
+  <button type="button" class="chart-toggle-btn active" data-mode="percentile" role="tab" aria-selected="true">Centil</button>
+  <button type="button" class="chart-toggle-btn" data-mode="rank" role="tab" aria-selected="false">Plasman</button>
+</div>
+<div class="chart-wrap">
+  <canvas id="rank-chart"></canvas>
+</div>
+</div>
+</details>
+</section>
+{% endif %}
 {% if opponent_data %}
-<section class="player-profile-section player-opponent-section" id="medusobni-omjeri">
+<section class="player-profile-section player-opponent-section" id="h2h">
   <details id="player-opponents-panel">
     <summary>Međusobni omjeri</summary>
     {% include "_player_opponents.html" %}
   </details>
 </section>
 {% endif %}
+{% if history %}</div>{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}

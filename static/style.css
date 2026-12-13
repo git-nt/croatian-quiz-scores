@@ -76,16 +76,16 @@ table.data.h2h-table { width: auto; min-width: 0; max-width: 100%; table-layout:
 .h2h-column-hint { display: block; font-size: 0.65rem; font-weight: 400; color: var(--muted); margin-top: 0.2rem; }
 .h2h-points { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .h2h-table td.h2h-better { background: #d7ecdc; }
-.h2h-rank { display: grid; grid-template-columns: 2.4rem 7rem; align-items: center; justify-content: center; gap: 0.3rem; min-height: 1.55rem; white-space: nowrap; }
+.h2h-rank { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 1.55rem; white-space: nowrap; }
 .h2h-rank-slot { display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
 .h2h-final-score { border: 0; padding: 0; background: none; font-family: inherit; font-weight: inherit; line-height: inherit; color: var(--muted); cursor: pointer; white-space: nowrap; }
-.h2h-final-points { color: var(--h2h-a); font-size: 0.85em; font-weight: 600; vertical-align: baseline; }
+.h2h-final-label { display: inline-block; margin-left: 0.3rem; color: var(--h2h-a); font-size: 0.65rem; font-weight: 500; border-bottom: 1px dotted currentColor; }
 .h2h-final-score:hover { color: var(--text); }
 .h2h-score-popover { position: fixed; margin: 0; width: 208px; padding: 0.75rem; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); box-shadow: 0 4px 16px #11182720; font-size: 0.75rem; text-align: left; }
 .h2h-score-popover > strong { display: block; margin-bottom: 0.4rem; }
 .h2h-score-popover > div { display: flex; justify-content: space-between; gap: 1rem; line-height: 1.8; }
 .h2h-score-popover > div span { color: var(--muted); }
-.h2h-rank .h2h-points { text-align: left; }
+.h2h-rank .h2h-points { text-align: center; }
 .h2h-table tbody tr { height: 2.5rem; }
 .h2h span.medal-chip { width: 1.4rem; height: 1.4rem; font-size: 0.75rem; }
 .h2h span.medal-chip.medal-1 { background: #f8e9ae; }
@@ -93,14 +93,19 @@ table.data.h2h-table { width: auto; min-width: 0; max-width: 100%; table-layout:
 .h2h span.medal-chip.medal-3 { background: #efd1bd; }
 .h2h-empty { background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 2rem 1rem; color: var(--muted); }
 /* Profile overview and opponent records */
-.player-profile-section { margin: 1.75rem auto 0; padding-top: 1rem; border-top: 1px solid var(--border); scroll-margin-top: 4rem; min-width: 0; }
-.player-opponent-section { max-width: 42.5rem; }
-.player-profile-section summary { display: flex; justify-content: center; align-items: center; gap: 0.5rem; min-height: 2.5rem; list-style: none; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+.player-profile-sections { width: 100%; max-width: 44rem; margin: 1.5rem auto 0; display: grid; gap: 0.75rem; }
+.player-profile-section { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); scroll-margin-top: 4rem; }
+.player-profile-section summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.5rem; padding: 0.9rem 1.15rem; list-style: none; text-align: left; font-size: 1rem; font-weight: 600; cursor: pointer; }
 .player-profile-section summary::-webkit-details-marker { display: none; }
-.player-profile-section summary::before { content: "›"; display: inline-block; font-size: 1.35rem; line-height: 1; transition: transform 0.12s; }
-.player-profile-section details[open] > summary::before { transform: rotate(90deg); }
-.player-profile-section summary:focus-visible, .player-opponents :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.player-section-body { margin-top: 1rem; }
+.player-profile-section summary::after { content: ""; flex: 0 0 0.45rem; width: 0.45rem; height: 0.45rem; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); margin: -0.2rem 0.15rem 0 0; }
+.player-profile-section details[open] > summary::after { transform: rotate(225deg); margin-top: 0.2rem; }
+.player-profile-section summary:hover { background: #f8fafc; }
+.player-profile-section details[open] > summary { border-bottom: 1px solid #e8eaee; }
+.player-profile-section summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 10px; }
+.player-opponents :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.player-section-body { padding: 1rem 1.1rem; }
+.player-profile-section .results-filter-wrap { margin-bottom: 0.75rem; }
+.player-opponent-section .player-opponents { padding: 1rem 0.75rem; margin-block: 0; }
 .player-profile-section [hidden] { display: none !important; }
 .player-opponents { width: 100%; max-width: 23rem; min-width: 0; margin: 1rem auto 0; }
 .player-opponents [hidden] { display: none !important; }
@@ -123,10 +128,17 @@ table.data.player-opponents-table { width: 100%; min-width: 0; table-layout: fix
 .player-opponents-table td.opponent-record { font-weight: 600; }
 .player-opponents-table td.opponent-ahead { background: #d7ecdc; }
 .player-opponents-table td.opponent-behind { background: #f7e4e1; }
-.h2h-overview-return { max-width: 31rem; margin: 1.25rem auto 0; text-align: left; }
-.h2h-overview-return a { display: inline-block; padding: 0.2rem 0; font-size: 0.8rem; }
+.h2h-overview-return { max-width: 31rem; margin: 1.25rem auto 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; text-align: left; }
+.h2h-overview-return[hidden], .h2h-overview-return a[hidden] { display: none; }
+.h2h-overview-return a { min-width: 0; padding: 0.2rem 0; font-size: 0.75rem; overflow-wrap: anywhere; }
+.h2h-overview-return a:last-child { grid-column: 2; text-align: right; }
+.h2h-overview-return strong { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-weight: 600; }
 .h2h-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 600px) {
+  .player-profile-sections { gap: 0.6rem; }
+  .player-profile-section summary { padding: 0.85rem 0.9rem; font-size: 0.95rem; }
+  .player-section-body { padding: 0.85rem 0.7rem; }
+  .player-opponent-section .player-opponents { padding: 0.85rem 0.35rem; }
   .h2h-controls, .h2h-scoreboard { padding: 1rem; }
   .h2h-pickers { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
   .h2h-swap { justify-self: center; margin: 0; }
@@ -138,7 +150,9 @@ table.data.player-opponents-table { width: 100%; min-width: 0; table-layout: fix
   .h2h table.data.h2h-table th { width: auto; max-width: none; }
   .h2h table.data.h2h-table th:first-child { width: 30%; white-space: normal; }
   .h2h-quiz-width { display: none; }
-  .h2h-rank { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+  .h2h-rank { flex-direction: column; gap: 0.1rem; }
+  .h2h-final-label { font-size: 0; border: 0; margin-left: 0.15rem; }
+  .h2h-final-label::after { content: "ⓘ"; font-size: 0.75rem; }
   .h2h-rank .h2h-points { text-align: center; }
   .h2h-points { font-size: 0.7rem; }
   .player-opponents-tools { flex-wrap: wrap; align-items: center; gap: 0.6rem; }
@@ -147,9 +161,9 @@ table.data.player-opponents-table { width: 100%; min-width: 0; table-layout: fix
   .player-opponents-sort label { margin: 0; }
   table.data.player-opponents-table { font-size: 0.8rem; }
   table.data.player-opponents-table th, table.data.player-opponents-table td { min-width: 0; padding: 0.4rem 0.3rem; }
-  .player-opponents-table th:nth-child(2) { width: 3.7rem; }
-  .player-opponents-table th:nth-child(3) { width: 3.5rem; }
-  .player-opponents-table th:last-child { width: 4rem; }
+  .player-opponents-table th:nth-child(2) { width: 3.4rem; }
+  .player-opponents-table th:nth-child(3) { width: 3.3rem; }
+  .player-opponents-table th:last-child { width: 3.75rem; }
 }
 
 * {

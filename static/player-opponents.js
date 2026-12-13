@@ -6,7 +6,7 @@
   var params = new URLSearchParams(location.search);
   var details = document.getElementById('player-opponents-panel');
   var wasOpen = details.open;
-  var section = document.getElementById('medusobni-omjeri');
+  var section = document.getElementById('h2h');
   var seriesButtons = Array.from(root.querySelectorAll('[data-opponents-series]'));
   var categoryButtons = Array.from(root.querySelectorAll('[data-opponents-category]'));
   var years = data.events.map(function (event) { return event.year; }).filter(Number.isInteger);
@@ -50,8 +50,8 @@
   function writeURL(open) {
     var url = applyParams(new URL(location.href));
     url.searchParams.delete('view');
-    if (open) url.hash = 'medusobni-omjeri';
-    else if (url.hash === '#medusobni-omjeri') url.hash = '';
+    if (open) url.hash = 'h2h';
+    else if (['#h2h', '#medusobni-omjeri'].includes(url.hash)) url.hash = '';
     history.replaceState(null, '', url);
   }
   function render(updateURL) {
@@ -106,14 +106,17 @@
     wasOpen = details.open;
   });
   window.addEventListener('hashchange', function () {
-    if (location.hash === '#medusobni-omjeri') details.open = true;
+    if (['#h2h', '#medusobni-omjeri'].includes(location.hash)) {
+      details.open = true;
+      writeURL(true);
+    }
   });
   [from, to, search].forEach(function (input) { input.addEventListener('input', function () { render(true); }); });
   order.addEventListener('change', function () { state.order = this.value; render(true); });
   document.getElementById('opponents-reset').addEventListener('click', function () { from.value = minYear; to.value = maxYear; render(true); });
   seriesButtons.forEach(function (button) { button.addEventListener('click', function () { state.series = button.dataset.opponentsSeries; render(true); }); });
   categoryButtons.forEach(function (button) { button.addEventListener('click', function () { state.category = button.dataset.opponentsCategory; state.series = ''; render(true); }); });
-  if (params.get('view') === 'opponents' || location.hash === '#medusobni-omjeri') {
+  if (params.get('view') === 'opponents' || ['#h2h', '#medusobni-omjeri'].includes(location.hash)) {
     details.open = true;
     render(false);
     writeURL(true);
