@@ -12,7 +12,7 @@
   function build(events, selected, options) {
     options = options || {};
     var players = Array.from(new Map(selected.filter(Boolean).map(function (p) { return [p.slug, p]; })).values());
-    var result = { players: players, candidates: [], events: [], standings: [], matchups: {}, fixtures: 0 };
+    var result = { players: players, candidates: [], events: [], rounds: [], standings: [], matchups: {}, fixtures: 0 };
     if (players.length < 2 || players.length > MAX_PLAYERS) return result;
     var excluded = new Set(options.excluded || []);
     result.candidates = events.filter(function (event) {
@@ -27,6 +27,8 @@
       });
     });
     result.events = result.candidates.filter(function (event) { return !excluded.has(event.key); });
+    var rounds = new Map(result.events.map(function (event) { return [event.key, { event: event, matches: [] }]; }));
+    result.rounds = Array.from(rounds.values());
     var rows = new Map(players.map(function (p) {
       result.matchups[p.slug] = {};
       return [p.slug, { player: p, wins: 0, draws: 0, losses: 0, played: 0, points: 0, tiePoints: 0,
@@ -43,6 +45,10 @@
           else left.draws++;
           var scores = matchScores(a.results[event.key], b.results[event.key]);
           if (scores) { pointsA += scores[0]; pointsB += scores[1]; scoredMatches++; }
+          rounds.get(event.key).matches.push({ a: a, b: b, scoreA: scores ? scores[0] : null,
+            scoreB: scores ? scores[1] : null,
+            withFinal: !!a.results[event.key].finalist && !!b.results[event.key].finalist,
+            winner: ar < br ? 'a' : ar > br ? 'b' : 'draw' });
         });
         var right = { wins: left.losses, draws: left.draws, losses: left.wins, played: left.played };
         result.matchups[a.slug][b.slug] = left;

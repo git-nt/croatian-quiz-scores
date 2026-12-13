@@ -178,3 +178,26 @@ test('real zero and fractional scores count, and event exclusions remove their s
   const empty = build(scoredEvent, selected, { excluded: ['q'] });
   assert.ok(empty.standings.every(r => r.pointsFor === 0 && r.pointsAgainst === 0 && r.scoredMatches === 0));
 });
+
+test('quiz-by-quiz details expose every distinct pairing with the same score basis as the totals', () => {
+  const league = build(scoredEvent, [scorer('a', 1, 200, 150, true),
+    scorer('b', 2, 190, 140, true), scorer('c', 3, 130, 130, false)]);
+  assert.equal(league.rounds.length, 1);
+  assert.equal(league.rounds[0].matches.length, 3);
+  assert.deepEqual(league.rounds[0].matches.map(m => [m.a.slug, m.b.slug, m.scoreA, m.scoreB, m.withFinal, m.winner]),
+    [['a', 'b', 200, 190, true, 'a'], ['a', 'c', 150, 130, false, 'a'], ['b', 'c', 140, 130, false, 'a']]);
+  for (const row of league.standings) {
+    const sum = league.rounds.flatMap(r => r.matches).reduce((n, m) => n +
+      (m.a.slug === row.player.slug ? m.scoreA : m.b.slug === row.player.slug ? m.scoreB : 0), 0);
+    assert.equal(sum, row.pointsFor);
+  }
+});
+
+test('excluded quizzes have no round details; missing pair scores stay missing and draws stay explicit', () => {
+  const selected = [scorer('a', 1, null, null, false), scorer('b', 1, 100, 100, false)];
+  const league = build(scoredEvent, selected);
+  assert.equal(league.rounds[0].matches[0].scoreA, null);
+  assert.equal(league.rounds[0].matches[0].scoreB, null);
+  assert.equal(league.rounds[0].matches[0].winner, 'draw');
+  assert.deepEqual(build(scoredEvent, selected, { excluded: ['q'] }).rounds, []);
+});

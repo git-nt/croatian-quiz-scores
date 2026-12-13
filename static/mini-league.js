@@ -38,6 +38,9 @@
     return element;
   }
   function recordText(record) { return record.wins + '–' + record.draws + '–' + record.losses; }
+  function quizScore(value, maximum) {
+    return Number.isFinite(value) ? number.format(value) + (maximum ? '/' + number.format(maximum) : '') : '—';
+  }
   function quizCount(count) {
     var last = count % 10, lastTwo = count % 100;
     return count + (last === 1 && lastTwo !== 11 ? ' kviz' : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? ' kviza' : ' kvizova');
@@ -139,18 +142,69 @@
       });
     });
   }
+  function renderRound(container, event, selected) {
+    var round = MiniLeague.build([event], selected), limits = event.limits || {};
+    if (state.excluded.has(event.key)) node(container, 'p', 'Ovaj kviz nije uključen u poredak lige.', 'league-round-note');
+    var scroll = node(container, 'div', null, 'league-table-scroll');
+    scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', event.label + ': rezultati igrača');
+    var table = node(scroll, 'table', null, 'league-table league-round-table');
+    node(table, 'caption', event.label + ': konačni plasmani, kviz-bodovi i bodovi u ligi.', 'h2h-sr-only');
+    var head = node(node(table, 'thead'), 'tr');
+    ['Igrač', 'Plasman', 'Osn.', 'Fin.', 'Ukupno', 'Bodovi'].forEach(function (label) { node(head, 'th', label).scope = 'col'; });
+    var body = node(table, 'tbody');
+    round.standings.forEach(function (row) {
+      var result = row.player.results[event.key], tr = node(body, 'tr');
+      node(tr, 'th', row.player.name).scope = 'row';
+      node(tr, 'td', '#' + result.rank);
+      node(tr, 'td', quizScore(result.finalist ? result.regular : result.points, limits.regular));
+      var finalScore = result.finalist && Number.isFinite(result.points) && Number.isFinite(result.regular) ? result.points - result.regular : null;
+      node(tr, 'td', quizScore(finalScore, limits.final));
+      node(tr, 'td', quizScore(result.points, result.finalist ? limits.total : limits.regular));
+      node(tr, 'td', row.points, 'league-points');
+    });
+    node(container, 'p', 'Osn. = osnovni dio · Fin. = finale · Bodovi = bodovi lige u ovom kvizu.', 'league-round-note');
+    var eventLink = node(container, 'a', 'Svi rezultati kviza', 'league-round-link');
+    eventLink.href = base + '/events/' + encodeURIComponent(event.key) + '/';
+    var fixtures = node(container, 'details', null, 'league-round-fixtures');
+    node(fixtures, 'summary', 'Susreti (' + round.fixtures + ')');
+    var matchTable = node(fixtures, 'table', null, 'league-table league-fixtures');
+    node(matchTable, 'caption', 'Rezultati svakog susreta u kvizu ' + event.label, 'h2h-sr-only');
+    var columns = node(matchTable, 'colgroup');
+    node(columns, 'col'); node(columns, 'col', null, 'league-fixture-score-column'); node(columns, 'col');
+    var matches = node(matchTable, 'tbody');
+    round.rounds[0].matches.forEach(function (match) {
+      var tr = node(matches, 'tr');
+      node(tr, 'td', match.a.name, match.winner === 'a' ? 'league-fixture-winner' : '');
+      var score = node(tr, 'td', null, 'league-fixture-score');
+      var maximum = match.withFinal ? limits.total : limits.regular;
+      node(score, 'strong', quizScore(match.scoreA, maximum) + ' – ' + quizScore(match.scoreB, maximum));
+      node(score, 'span', match.withFinal ? 'Finale uključeno' : 'Osnovni dio');
+      node(tr, 'td', match.b.name, match.winner === 'b' ? 'league-fixture-winner' : '');
+    });
+  }
   function renderEvents(league) {
     var panel = document.getElementById('league-events-panel');
     panel.hidden = !league.candidates.length;
     document.getElementById('league-events-count').textContent = league.events.length + '/' + league.candidates.length;
     document.getElementById('league-select-all').disabled = league.events.length === league.candidates.length;
-    var list = document.getElementById('league-events'); list.replaceChildren();
+    document.getElementById('league-select-all').parentElement.hidden = league.events.length === league.candidates.length;
+    var list = document.getElementById('league-events');
+    var open = new Set(Array.from(list.querySelectorAll('.league-round[open]')).map(function (item) { return item.dataset.eventKey; }));
+    list.replaceChildren();
     league.candidates.forEach(function (event) {
       var item = node(list, 'li'), checkbox = node(item, 'input');
       checkbox.type = 'checkbox'; checkbox.id = 'league-event-' + event.key;
       checkbox.checked = !state.excluded.has(event.key);
       checkbox.setAttribute('aria-label', 'Uključi ' + event.label);
-      var link = node(item, 'a', event.label); link.href = base + '/events/' + encodeURIComponent(event.key) + '/';
+      var details = node(item, 'details', null, 'league-round');
+      details.dataset.eventKey = event.key;
+      var summary = node(details, 'summary', event.label);
+      if (!checkbox.checked) node(summary, 'span', 'Isključeno', 'league-round-excluded');
+      var content = node(details, 'div', null, 'league-round-body'), loaded = false;
+      details.addEventListener('toggle', function () {
+        if (details.open && !loaded) { renderRound(content, event, league.players); loaded = true; }
+      });
+      details.open = open.has(event.key);
       checkbox.addEventListener('change', function () {
         if (checkbox.checked) state.excluded.delete(event.key); else state.excluded.add(event.key);
         render(true);

@@ -27,6 +27,8 @@
 .league-table-scroll { width: 100%; overflow-x: auto; }
 .league-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; font-size: 0.85rem; }
 .league-table th, .league-table td { border-bottom: 1px solid #e5e7eb; padding: 0.6rem 0.65rem; text-align: center; }
+.mini-league .league-table td { text-align: center; }
+.mini-league .league-matchups thead th:not(:first-child) { text-align: center; }
 .league-table thead th { background: #f6f7f9; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
 .league-standings .league-table thead th:not(:nth-child(2)) { text-align: center; }
 .league-table thead th span { display: block; font-size: 0.6rem; margin-top: 0.1rem; }
@@ -34,7 +36,7 @@
 .league-standings .league-table { min-width: 34rem; }
 .league-standings .league-table th:first-child { width: 2.2rem; }
 .league-standings .league-table th:nth-child(2) { width: auto; text-align: left; }
-.league-standings .league-table thead th:nth-child(n+3):nth-child(-n+5) { width: 2.6rem; }
+.league-standings .league-table thead th:nth-child(n+3):nth-child(-n+5) { width: 2.6rem; padding-inline: 0.2rem; }
 .league-standings .league-table th:nth-child(6) { width: 4.5rem; }
 .league-standings .league-table th:nth-child(7) { width: 4.3rem; }
 .league-standings .league-table th:last-child { width: 4rem; }
@@ -67,15 +69,40 @@
 .league-ahead { background: #d7ecdc; }
 .league-behind { background: #f7e4e1; }
 .league-even { background: #f2f4f7; }
-.league-events { max-width: 33rem; margin: 1rem auto 0; text-align: left; overflow: hidden; }
+.league-events { max-width: 36rem; margin: 1rem auto 0; text-align: left; overflow: hidden; }
 .league-events summary { padding: 0.9rem 1rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 .league-events summary span { color: var(--muted); font-weight: 400; font-size: 0.75rem; margin-left: 0.4rem; }
 .league-event-actions { padding: 0 1rem 0.5rem; text-align: right; }
 .league-event-actions button:disabled { color: var(--muted); cursor: default; }
-.league-events ul { max-height: 20rem; overflow-y: auto; list-style: none; padding: 0; margin: 0; }
-.league-events li { display: flex; align-items: center; gap: 0.65rem; min-height: 2.6rem; padding: 0.35rem 1rem; border-top: 1px solid #e5e7eb; font-size: 0.8rem; }
-.league-events input { flex-shrink: 0; width: 1.1rem; height: 1.1rem; accent-color: #1e3a5f; cursor: pointer; }
+.league-events ul { list-style: none; padding: 0; margin: 0; }
+.league-events li { position: relative; min-height: 2.6rem; border-top: 1px solid #e5e7eb; font-size: 0.8rem; }
+.league-events li > input { position: absolute; z-index: 1; left: 1rem; top: 0.8rem; margin: 0; width: 1.1rem; height: 1.1rem; accent-color: #1e3a5f; cursor: pointer; }
 .league-events a { overflow-wrap: anywhere; }
+.league-round > summary { display: flex; align-items: center; gap: 0.5rem; min-height: 2.7rem; list-style: none; padding: 0.8rem 1rem 0.8rem 2.7rem; font-size: 0.8rem; font-weight: 500; }
+.league-round > summary::-webkit-details-marker { display: none; }
+.league-round > summary::after { content: ""; margin-left: auto; flex: 0 0 0.35rem; height: 0.35rem; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); }
+.league-round[open] > summary::after { transform: rotate(225deg); }
+.league-round-excluded { font-size: 0.65rem; color: var(--muted); }
+.league-round-body { padding-bottom: 0.85rem; }
+.league-round-table { min-width: 32rem; }
+.league-round-table th:first-child { width: auto; }
+.league-round-table th:not(:first-child) { width: 4.8rem; }
+.mini-league .league-round-table thead th:not(:first-child) { text-align: center; }
+.league-round-table tr > th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 #e5e7eb; }
+.league-round-table thead th:first-child { background: #f6f7f9; }
+.league-round-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.league-round-note { margin: 0.65rem 1rem; color: var(--muted); font-size: 0.65rem; line-height: 1.6; }
+.league-round-link { display: inline-block; margin: 0 1rem 0.5rem; font-size: 0.7rem; }
+.league-round-fixtures { margin: 0.25rem 0.75rem 0; border: 1px solid #e5e7eb; border-radius: 7px; overflow: hidden; }
+.league-round-fixtures > summary { padding: 0.65rem; font-size: 0.75rem; font-weight: 500; }
+.league-fixtures td { font-size: 0.72rem; overflow-wrap: anywhere; }
+.mini-league .league-fixtures td:first-child { text-align: left; }
+.mini-league .league-fixtures td:last-child { text-align: right; }
+.league-fixture-score-column { width: 10.5rem; }
+.league-fixture-score { font-variant-numeric: tabular-nums; }
+.league-fixture-score strong { font-weight: 500; white-space: nowrap; }
+.league-fixture-score span { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.6rem; }
+.league-fixture-winner { background: #e6f2e9; }
 @media (max-width: 600px) {
   .league-roster { padding: 0.8rem; }
   .league-players li { font-size: 0.75rem; }
@@ -85,4 +112,5 @@
   .league-standings .league-table { min-width: 31rem; }
   .league-matchups th:first-child { min-width: 6.5rem; }
   .league-matchups thead th:not(:first-child) { min-width: 4.5rem; }
+  .league-fixture-score-column { width: 8.5rem; }
 }
