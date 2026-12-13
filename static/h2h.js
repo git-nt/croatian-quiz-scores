@@ -211,17 +211,21 @@
       button.classList.toggle('active', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
-    var back = document.getElementById('h2h-profile-return');
-    back.parentElement.hidden = !profileSlug;
-    if (profileSlug) {
-      var profileURL = new URL(baseUrl + '/players/' + encodeURIComponent(profileSlug) + '/', location.origin);
-      profileURL.hash = 'medusobni-omjeri';
-      ['q', 'sort'].forEach(function (key) { if (params.get(key)) profileURL.searchParams.set(key, params.get(key)); });
+    root.querySelector('.h2h-overview-return').hidden = !a && !b;
+    [['a', a], ['b', b]].forEach(function (item) {
+      var back = document.getElementById('h2h-profile-' + item[0]), player = item[1];
+      back.hidden = !player;
+      if (!player) return;
+      back.querySelector('strong').textContent = player.name;
+      var profileURL = new URL(baseUrl + '/players/' + encodeURIComponent(player.slug) + '/', location.origin);
+      profileURL.hash = 'h2h';
+      if (params.get('sort')) profileURL.searchParams.set('sort', params.get('sort'));
+      if (player.slug === profileSlug && params.get('q')) profileURL.searchParams.set('q', params.get('q'));
       if (narrowed) { profileURL.searchParams.set('from', start); profileURL.searchParams.set('to', end); }
       if (state.category !== 'all') profileURL.searchParams.set('cat', state.category);
       if (state.series) profileURL.searchParams.set('series', state.series);
       back.href = profileURL;
-    }
+    });
     var result = HeadToHead.compare(data.events, a, b, start, end, state.series, state.category);
     var empty = document.getElementById('h2h-empty');
     empty.hidden = !a || !b || result.rows.length > 0;
@@ -235,7 +239,7 @@
     text('h2h-wins-a', result.winsA);
     text('h2h-wins-b', result.winsB);
     text('h2h-ties', result.ties);
-    document.getElementById('h2h-ties').parentElement.hidden = result.ties === 0;
+    document.querySelector('.h2h-scoreline').setAttribute('aria-label', a.name + ': ' + result.winsA + ' pobjeda, ' + result.ties + ' neriješeno, ' + b.name + ': ' + result.winsB + ' pobjeda');
     ['a', 'b'].forEach(function (side) {
       var player = side === 'a' ? a : b;
       var link = document.getElementById('h2h-name-' + side);
@@ -278,11 +282,11 @@
         var maximum = result.finalist && !splitFinal ? limits.total : limits.regular;
         var points = cell(placement, splitFinal ? 'button' : 'span');
         points.className = 'h2h-points';
-        points.appendChild(document.createTextNode('(' + scoreText(score, maximum)));
+        points.appendChild(document.createTextNode('(' + scoreText(score, maximum) + ')'));
         points.title = mixedFinal ? 'Bodovi osnovnog dijela; plasman je konačan' : 'Bodovi';
         if (splitFinal) {
           var finalPoints = result.points - result.regular;
-          cell(points, 'span', ' +' + format.format(finalPoints)).className = 'h2h-final-points';
+          cell(points, 'span', 'finale').className = 'h2h-final-label';
           points.type = 'button';
           points.classList.add('h2h-final-score');
           var description = 'Osnovni dio: ' + scoreText(score, limits.regular) + ' · Finale: ' + scoreText(finalPoints, limits.final) +
@@ -307,7 +311,6 @@
             detail.style.top = Math.min(window.innerHeight - 180, rect.bottom + 6) + 'px';
           });
         }
-        points.appendChild(document.createTextNode(')'));
       });
     });
     body.appendChild(fragment);

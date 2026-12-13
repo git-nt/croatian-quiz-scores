@@ -122,7 +122,7 @@
       {% elif c.state == "absent" %}
       <td class="tl-cell tl-absent"><a href="{{ base_url }}/events/{{ c.key }}/">—</a></td>
       {% else %}
-      <td class="tl-cell {{ c.css }}">{% include "_player_quiz_detail.html" %}</td>
+      <td class="tl-cell {{ c.css }}"><a href="{{ base_url }}/events/{{ c.key }}/">{{ c.rank }}</a></td>
       {% endif %}
       {% endfor %}
     </tr>
@@ -143,7 +143,7 @@
       {% elif c.state == "absent" %}
       <td class="tl-cell tl-absent"><a href="{{ base_url }}/events/{{ c.key }}/">—</a></td>
       {% else %}
-      <td class="tl-cell {{ c.css }}">{% include "_player_quiz_detail.html" %}</td>
+      <td class="tl-cell {{ c.css }}"><a href="{{ base_url }}/events/{{ c.key }}/">{{ c.rank }}</a></td>
       {% endif %}
       {% endfor %}
     </tr>
@@ -157,36 +157,109 @@
 <p class="muted">Nema individualnih nastupa.</p>
 {% endif %}
 
-{% if has_chart %}
-<h2>Individualni rezultati kroz vrijeme</h2>
-<div class="tabs" id="chart-tabs">
-  <div class="results-filter-wrap">
-    <div class="results-tier-all">
-      <button class="results-btn results-btn-all active" data-tab="all">Sve</button>
-    </div>
-    <div class="results-tier-cats">
-      <button class="results-btn results-btn-cat" data-tab="live">Open kvizovi</button>
-      <button class="results-btn results-btn-cat" data-tab="hks">HKS</button>
-    </div>
+{% if history %}
+<div class="player-profile-sections">
+<section class="player-profile-section" id="results">
+<details id="player-results-panel">
+<summary>Rezultati</summary>
+<div class="player-section-body">
+<div class="results-filter-wrap" id="results-filter-controls">
+  <div class="results-tier-all">
+    <button type="button" class="results-btn results-btn-all active" id="results-all" aria-expanded="false" aria-controls="results-filter-options">Sve<span class="results-filter-chevron" aria-hidden="true"></span></button>
   </div>
-  <div class="pill-bar results-pill-bar" id="chart-series-pills" hidden></div>
+  <div id="results-filter-options" hidden>
+    <div class="results-tier-cats" role="group" aria-label="Vrsta kviza">
+      <button type="button" class="results-btn results-btn-cat" data-results-category="live" aria-pressed="false">Open kvizovi</button>
+      <button type="button" class="results-btn results-btn-cat" data-results-category="hks" aria-pressed="false">HKS</button>
+    </div>
+    <div class="pill-bar results-pill-bar" id="series-pills" role="group" aria-label="Filtriraj po kvizu" hidden></div>
+  </div>
 </div>
-<div class="chart-toggle" id="chart-toggle" role="tablist" aria-label="Prikaz grafa">
-  <button type="button" class="chart-toggle-btn active" data-mode="percentile" role="tab" aria-selected="true">Centil</button>
-  <button type="button" class="chart-toggle-btn" data-mode="rank" role="tab" aria-selected="false">Plasman</button>
+<div class="results-toolbar">
+{% if has_chart %}
+<div class="chart-toggle results-view-toggle" role="tablist" aria-label="Prikaz rezultata">
+  <button type="button" class="chart-toggle-btn active" id="results-overview-tab" data-results-view="overview" role="tab" aria-selected="true" aria-controls="results-overview">Pregled</button>
+  <button type="button" class="chart-toggle-btn" id="results-percentile-tab" data-results-view="percentile" role="tab" aria-selected="false" aria-controls="history" tabindex="-1">Centil</button>
+  <button type="button" class="chart-toggle-btn" id="results-rank-tab" data-results-view="rank" role="tab" aria-selected="false" aria-controls="history" tabindex="-1">Plasman</button>
 </div>
+{% endif %}
+</div>
+<div id="results-tabs">
+  <div id="results-overview"{% if has_chart %} role="tabpanel" aria-labelledby="results-overview-tab"{% endif %}>
+  <div class="history-block">
+  <div class="scroll-x">
+  <table class="data player-history">
+    <thead>
+      <tr>
+        <th rowspan="2">Kviz</th>
+        <th class="num" rowspan="2">Plasman</th>
+        <th class="num field-size-th" rowspan="2">Ukupno<br>igrača</th>
+        <th class="num th-group" colspan="2">Bodovi</th>
+      </tr>
+      <tr>
+        <th class="num th-sub">osnovni dio</th>
+        <th class="num th-sub col-final">osnovni dio + finale</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in history %}
+      {% set t = row.t %}
+      {% set ed = row.ed %}
+      {% set limits = score_limits_for_key(t.key) or {} %}
+      <tr data-cat="{{ 'hks' if is_hks_event(t.key) else 'live' }}" data-series="{{ series_code_from_key(t.key) }}">
+        <td><a href="{{ base_url }}/events/{{ t.key }}/">{{ event_label(t.key, t.label) }}</a></td>
+        <td class="num {% if ed.rank == 1 %}rank-1{% elif ed.rank == 2 %}rank-2{% elif ed.rank == 3 %}rank-3{% elif ed.is_finalist %}rank-final{% endif %}">
+          {{ ed.rank }}
+        </td>
+        <td class="num field-size">{% if row.total_n %}{{ row.total_n }}{% else %}—{% endif %}</td>
+        <td class="num">{{ score_text(ed.regular if ed.is_finalist else ed.total, limits.get('regular')) }}</td>
+        {% if is_hks_event(t.key) %}
+        <td class="num col-final cell-blank"></td>
+        {% else %}
+        <td class="num col-final">{% if ed.is_finalist %}{{ score_text(ed.total, limits.get('total')) }}{% else %}—{% endif %}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="legend" id="finalist-legend">
+    <span class="legend-item"><span class="legend-swatch rank-final"></span> finalist na open kvizu</span>
+  </div>
+  <ul class="muted small series-key">
+  {%- for s in series if (s.code == "wqc" or s.code == "cro" or s.code == "ovako") and s.code != "ovako" and s.code != "oo" and s.name != s.blurb %}
+    <li>{{ s.name }} — {{ s.blurb }}</li>
+  {%- endfor %}
+  {%- for s in series if s.code != "wqc" and s.code != "cro" and s.code != "ovako" and s.code != "oo" and s.name != s.blurb %}
+    <li>{{ s.name }} — {{ s.blurb }}, {{s.location}}</li>
+  {%- endfor %}
+  {%- for s in series if s.code == "ovako" %}
+    <li>{{ s.name }} — {{ s.blurb }}</li>
+  {%- endfor %}
+  </ul>
+  </div>
+</div>
+{% if has_chart %}
+<div id="history" role="tabpanel" aria-labelledby="results-percentile-tab" hidden>
 <div class="chart-wrap">
   <canvas id="rank-chart"></canvas>
 </div>
+</div>
+{% endif %}
+</div>
+</div>
+</details>
+</section>
 {% endif %}
 {% if opponent_data %}
-<section class="player-opponent-section" id="medusobni-omjeri">
-  <details id="player-opponents-panel" open>
+<section class="player-profile-section player-opponent-section" id="h2h">
+  <details id="player-opponents-panel">
     <summary>Međusobni omjeri</summary>
     {% include "_player_opponents.html" %}
   </details>
 </section>
 {% endif %}
+{% if history %}</div>{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}
@@ -202,12 +275,10 @@
   const allSeries = {{ chart_series_js }};
   const allScores = {{ chart_scores_js }};
   const ctx = document.getElementById('rank-chart');
-  const toggle = document.getElementById('chart-toggle');
   if (!ctx || typeof Chart === 'undefined') return;
 
   const RANK_COLOR = '#2563eb';
   const PCT_COLOR  = '#0f766e';
-  const seriesLabel = { sova:'SOVA', mmm:'MMM', oo:'Osijek Open', wqc:'WQC', cro:'Croatian Open', zimko:'ZIMKO', ovako:'OVaKO' };
 
   // Active view arrays (filtered subset of the all* arrays).
   let labels = allLabels, ranks = allRanks, totals = allTotals, percentiles = allPercentiles;
@@ -241,7 +312,10 @@
     return lines.concat(scores[idx]);
   }
 
-  const chart = new Chart(ctx, {
+  let chart;
+  function initializeChart() {
+    if (chart) { chart.resize(); return; }
+    chart = new Chart(ctx, {
     type: 'line',
     data: {
       labels: labels,
@@ -260,6 +334,7 @@
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: false,
       scales: {
         y: {
           reverse: false,
@@ -288,9 +363,11 @@
         }
       }
     }
-  });
+    });
+  }
 
   function render() {
+    if (!chart) return;
     const ds = chart.data.datasets[0];
     chart.data.labels = labels;
     if (mode === 'rank') {
@@ -318,75 +395,27 @@
     chart.update();
   }
 
-  if (toggle) {
-    toggle.addEventListener('click', function (e) {
-      const btn = e.target.closest('.chart-toggle-btn');
-      if (!btn) return;
-      toggle.querySelectorAll('.chart-toggle-btn').forEach(function (b) {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
-      mode = btn.dataset.mode;
+  const resultsPanel = document.getElementById('player-results-panel');
+  function showChart() {
+    if (resultsPanel.open && !document.getElementById('history').hidden) {
+      initializeChart();
       render();
-    });
-  }
-
-  // Event-type and series filtering.
-  const chartTabs = document.getElementById('chart-tabs');
-  const chartPills = document.getElementById('chart-series-pills');
-
-  function buildPills(cat) {
-    chartPills.innerHTML = '';
-    const seen = [];
-    for (let i = 0; i < allCats.length; i++) {
-      if (allCats[i] === cat && seen.indexOf(allSeries[i]) === -1) seen.push(allSeries[i]);
     }
-    if (seen.length <= 1) { chartPills.hidden = true; return; }
-    const allBtn = document.createElement('button');
-    allBtn.className = 'pill-btn active';
-    allBtn.textContent = 'Sve';
-    allBtn.dataset.series = '';
-    chartPills.appendChild(allBtn);
-    seen.forEach(function (code) {
-      const btn = document.createElement('button');
-      btn.className = 'pill-btn';
-      btn.textContent = seriesLabel[code] || code.toUpperCase();
-      btn.dataset.series = code;
-      chartPills.appendChild(btn);
-    });
-    chartPills.hidden = false;
   }
-
-  if (chartTabs) {
-    chartTabs.addEventListener('click', function (e) {
-      const btn = e.target.closest('.results-btn');
-      if (!btn) return;
-      chartTabs.querySelectorAll('.results-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      activeCat = btn.dataset.tab;
-      activeSeries = '';
-      if (activeCat === 'all') { chartPills.hidden = true; chartPills.innerHTML = ''; }
-      else buildPills(activeCat);
-      applyFilter();
-      render();
-    });
-
-    chartPills.addEventListener('click', function (e) {
-      const btn = e.target.closest('.pill-btn');
-      if (!btn) return;
-      chartPills.querySelectorAll('.pill-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      activeSeries = btn.dataset.series;
-      applyFilter();
-      render();
-    });
-  }
+  resultsPanel.addEventListener('player-results-change', function (event) {
+    activeCat = event.detail.category;
+    activeSeries = event.detail.series;
+    if (event.detail.view !== 'overview') mode = event.detail.view;
+    applyFilter();
+    showChart();
+  });
+  resultsPanel.addEventListener('toggle', showChart);
 })();
 </script>
 {% endif %}
-<script src="{{ static_url('player-quiz-details.js') }}" defer></script>
+{% if history %}
+<script src="{{ static_url('player-results.js') }}" defer></script>
+{% endif %}
 <script src="{{ static_url('player-combobox.js') }}" defer></script>
 {% if opponent_data %}
 <script src="{{ static_url('h2h-model.js') }}" defer></script>

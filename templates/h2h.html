@@ -55,17 +55,22 @@
       </div>
     </div>
   </div>
-  <div class="h2h-overview-return" hidden><a id="h2h-profile-return">← Međusobni omjeri</a></div>
+  <nav class="h2h-overview-return" aria-label="Međusobni omjeri igrača" hidden>
+    <a id="h2h-profile-a" hidden><span>← Međusobni omjeri</span><strong></strong></a>
+    <a id="h2h-profile-b" hidden><span>Međusobni omjeri →</span><strong></strong></a>
+  </nav>
   <p id="h2h-empty" class="h2h-empty" role="status" hidden></p>
   <div id="h2h-results" hidden>
     <section class="h2h-scoreboard" aria-label="Međusobni omjer">
       <div class="h2h-scoreline">
         <a id="h2h-name-a" class="h2h-summary-name h2h-side-a"></a>
         <strong id="h2h-wins-a" class="h2h-summary-value h2h-side-a"></strong>
-        <span class="h2h-summary-separator" aria-hidden="true">:</span>
+        <span class="h2h-summary-dash h2h-dash-a" aria-hidden="true">–</span>
+        <strong id="h2h-ties" class="h2h-summary-value h2h-summary-draws"></strong>
+        <span class="h2h-summary-dash h2h-dash-b" aria-hidden="true">–</span>
         <a id="h2h-name-b" class="h2h-summary-name h2h-side-b"></a>
         <strong id="h2h-wins-b" class="h2h-summary-value h2h-side-b"></strong>
-        <p class="h2h-ties"><strong id="h2h-ties"></strong> neriješeno</p>
+        <span class="h2h-ties">neriješeno</span>
       </div>
       <div class="h2h-bar" aria-hidden="true"><span id="h2h-bar-a"></span><span id="h2h-bar-ties"></span><span id="h2h-bar-b"></span></div>
     </section>
