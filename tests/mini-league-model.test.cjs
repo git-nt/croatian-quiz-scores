@@ -137,3 +137,44 @@ test('no common quizzes and excluding all common quizzes retain useful empty sta
   assert.equal(excluded.events.length, 0);
   assert.ok(excluded.standings.every(r => r.points === 0));
 });
+
+const scoredEvent = [{ key: 'q', year: 2026 }];
+const scorer = (slug, rank, points, regular, finalist) => ({ slug, name: slug,
+  results: { q: { rank, points, regular, finalist } } });
+
+test('quiz scores are counted per match, with final totals only between two finalists', () => {
+  const league = build(scoredEvent, [scorer('a', 1, 200, 150, true),
+    scorer('b', 2, 190, 140, true), scorer('c', 3, 130, 130, false)]);
+  assert.deepEqual(league.standings.map(r => [r.player.slug, r.pointsFor, r.pointsAgainst, r.scoreDifference, r.scoredMatches]),
+    [['a', 350, 320, 30, 2], ['b', 330, 330, 0, 2], ['c', 260, 290, -30, 2]]);
+  assert.deepEqual(league.standings.map(r => r.points), [6, 3, 0]);
+});
+
+test('mixed-final matchups compare regular scores, but their outcome still uses final placements', () => {
+  const league = build(scoredEvent, [scorer('a', 1, 180, 90, true), scorer('b', 2, 95, 95, false)]);
+  assert.equal(league.standings[0].player.slug, 'a');
+  assert.equal(league.standings[0].pointsFor, 90);
+  assert.equal(league.standings[0].pointsAgainst, 95);
+  assert.equal(league.standings[0].scoreDifference, -5);
+  assert.equal(league.standings[0].points, 3);
+});
+
+test('missing scores skip the whole pair symmetrically and are not invented as zero', () => {
+  const league = build(scoredEvent, [scorer('a', 1, 200, null, true),
+    scorer('b', 2, 180, 140, true), scorer('c', 3, 90, 90, false)]);
+  assert.deepEqual(league.standings.map(r => [r.scoredMatches, r.played]), [[1, 2], [2, 2], [1, 2]]);
+  assert.equal(league.standings[0].pointsFor, 200);
+  assert.equal(league.standings[0].scoreDifference, 20);
+  assert.equal(league.standings.reduce((n, r) => n + r.scoreDifference, 0), 0);
+});
+
+test('real zero and fractional scores count, and event exclusions remove their score totals', () => {
+  const selected = [scorer('a', 1, 0.5, 0.5, false), scorer('b', 2, 0, 0, false)];
+  const league = build(scoredEvent, selected);
+  assert.equal(league.standings[0].pointsFor, 0.5);
+  assert.equal(league.standings[0].scoreDifference, 0.5);
+  assert.equal(league.standings[1].pointsFor, 0);
+  assert.equal(league.standings[1].scoredMatches, 1);
+  const empty = build(scoredEvent, selected, { excluded: ['q'] });
+  assert.ok(empty.standings.every(r => r.pointsFor === 0 && r.pointsAgainst === 0 && r.scoredMatches === 0));
+});

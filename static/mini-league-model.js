@@ -2,6 +2,13 @@
   'use strict';
   var MAX_PLAYERS = 8;
 
+  function matchScores(a, b) {
+    var mixedFinal = !!a.finalist !== !!b.finalist;
+    var left = mixedFinal && a.finalist ? a.regular : a.points;
+    var right = mixedFinal && b.finalist ? b.regular : b.points;
+    return Number.isFinite(left) && Number.isFinite(right) ? [left, right] : null;
+  }
+
   function build(events, selected, options) {
     options = options || {};
     var players = Array.from(new Map(selected.filter(Boolean).map(function (p) { return [p.slug, p]; })).values());
@@ -22,16 +29,20 @@
     result.events = result.candidates.filter(function (event) { return !excluded.has(event.key); });
     var rows = new Map(players.map(function (p) {
       result.matchups[p.slug] = {};
-      return [p.slug, { player: p, wins: 0, draws: 0, losses: 0, played: 0, points: 0, tiePoints: 0 }];
+      return [p.slug, { player: p, wins: 0, draws: 0, losses: 0, played: 0, points: 0, tiePoints: 0,
+        pointsFor: 0, pointsAgainst: 0, scoreDifference: 0, scoredMatches: 0 }];
     }));
     players.forEach(function (a, i) {
       players.slice(i + 1).forEach(function (b) {
         var left = { wins: 0, draws: 0, losses: 0, played: result.events.length };
+        var pointsA = 0, pointsB = 0, scoredMatches = 0;
         result.events.forEach(function (event) {
           var ar = a.results[event.key].rank, br = b.results[event.key].rank;
           if (ar < br) left.wins++;
           else if (ar > br) left.losses++;
           else left.draws++;
+          var scores = matchScores(a.results[event.key], b.results[event.key]);
+          if (scores) { pointsA += scores[0]; pointsB += scores[1]; scoredMatches++; }
         });
         var right = { wins: left.losses, draws: left.draws, losses: left.wins, played: left.played };
         result.matchups[a.slug][b.slug] = left;
@@ -40,6 +51,10 @@
           var row = rows.get(pair[0].slug), record = pair[1];
           ['wins', 'draws', 'losses', 'played'].forEach(function (key) { row[key] += record[key]; });
           row.points += 3 * record.wins + record.draws;
+          row.pointsFor += pair[0] === a ? pointsA : pointsB;
+          row.pointsAgainst += pair[0] === a ? pointsB : pointsA;
+          row.scoredMatches += scoredMatches;
+          row.scoreDifference = row.pointsFor - row.pointsAgainst;
         });
       });
     });

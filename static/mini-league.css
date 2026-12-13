@@ -20,7 +20,7 @@
 .league-status:empty { display: none; }
 .league-filters { margin: 1.4rem auto; }
 .league-empty { max-width: 33rem; margin: 1rem auto; padding: 1.25rem; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: 0.85rem; }
-.league-standings { max-width: 27rem; margin: 0 auto; overflow: hidden; }
+.league-standings { max-width: 36rem; margin: 0 auto; overflow: hidden; }
 .league-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1rem; text-align: left; }
 .league-section-heading h2 { margin: 0; font-size: 1rem; }
 .league-section-heading > span { flex-shrink: 0; color: var(--muted); font-size: 0.75rem; }
@@ -30,14 +30,26 @@
 .league-table thead th { background: #f6f7f9; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
 .league-table thead th span { display: block; font-size: 0.6rem; margin-top: 0.1rem; }
 .league-table tbody th { font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+.league-standings .league-table { min-width: 34rem; }
 .league-standings .league-table th:first-child { width: 2.2rem; }
 .league-standings .league-table th:nth-child(2) { width: auto; text-align: left; }
-.league-standings .league-table th:nth-child(3) { width: 5.3rem; }
-.league-standings .league-table th:last-child { width: 4.1rem; }
+.league-standings .league-table thead th:nth-child(n+3):nth-child(-n+5) { width: 2.6rem; }
+.league-standings .league-table th:nth-child(6) { width: 4.5rem; }
+.league-standings .league-table th:nth-child(7) { width: 4.3rem; }
+.league-standings .league-table th:last-child { width: 3.3rem; }
+.league-standings .league-table tr > th:nth-child(2) { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 #e5e7eb; }
+.league-standings .league-table thead th:nth-child(2) { background: #f6f7f9; }
+.league-standings .league-table .league-leader > th:nth-child(2) { background: #edf3fa; }
+.league-standings .league-table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.league-score { color: var(--muted); }
+.league-positive { color: #166534; }
+.league-negative { color: #9c3c32; }
+.league-points { font-weight: 600; }
 .league-record, .league-points { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .league-record { font-weight: 600; }
 .league-leader { background: #edf3fa; }
 .league-rule { margin: 0; padding: 0.75rem 1rem; color: var(--muted); font-size: 0.65rem; line-height: 1.6; text-align: left; }
+.league-score-key { margin: 0; padding: 0 1rem 0.75rem; color: var(--muted); font-size: 0.65rem; line-height: 1.6; text-align: left; }
 .league-share { padding: 0 1rem 0.8rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
 .league-share button, .league-event-actions button { padding: 0; border: 0; color: var(--link); background: transparent; font: inherit; font-size: 0.72rem; cursor: pointer; }
 .league-share > span { font-size: 0.7rem; color: var(--muted); }
@@ -69,8 +81,7 @@
   .league-table { font-size: 0.78rem; }
   .league-table th, .league-table td { padding: 0.55rem 0.35rem; }
   .league-standings .league-table th:first-child { width: 1.7rem; }
-  .league-standings .league-table th:nth-child(3) { width: 4.8rem; }
-  .league-standings .league-table th:last-child { width: 3.3rem; }
+  .league-standings .league-table { min-width: 31rem; }
   .league-matchups th:first-child { min-width: 6.5rem; }
   .league-matchups thead th:not(:first-child) { min-width: 4.5rem; }
 }

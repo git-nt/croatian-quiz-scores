@@ -28,7 +28,7 @@
   [from, to].forEach(function (slider) { slider.min = minYear; slider.max = maxYear; });
   from.value = initialYear('from', minYear); to.value = initialYear('to', maxYear);
   var base = root.dataset.baseUrl || '';
-  var number = new Intl.NumberFormat('hr-HR', { maximumFractionDigits: 1 });
+  var number = new Intl.NumberFormat('hr-HR', { maximumFractionDigits: 2 });
 
   function node(parent, tag, text, className) {
     var element = document.createElement(tag);
@@ -108,10 +108,18 @@
       node(tr, 'td', row.position);
       var name = node(tr, 'th'); name.scope = 'row';
       var link = node(name, 'a', row.player.name); link.href = base + '/players/' + encodeURIComponent(row.player.slug) + '/';
-      var record = node(tr, 'td', recordText(row), 'league-record');
-      record.setAttribute('aria-label', row.wins + ' pobjeda, ' + row.draws + ' neriješeno, ' + row.losses + ' poraza');
+      node(tr, 'td', row.wins);
+      node(tr, 'td', row.draws);
+      node(tr, 'td', row.losses);
+      var incomplete = row.scoredMatches !== row.played;
+      var suffix = incomplete ? '*' : '';
+      node(tr, 'td', row.scoredMatches ? number.format(row.pointsFor) + suffix : '—', 'league-score');
+      var difference = Math.round(row.scoreDifference * 100) / 100;
+      node(tr, 'td', row.scoredMatches ? (difference > 0 ? '+' : '') + number.format(difference) + suffix : '—',
+        'league-score' + (difference > 0 ? ' league-positive' : difference < 0 ? ' league-negative' : ''));
       node(tr, 'td', number.format(row.points), 'league-points');
     });
+    document.getElementById('league-incomplete-scores').hidden = !league.standings.some(function (row) { return row.scoredMatches < row.played; });
     document.getElementById('league-quiz-count').textContent = quizCount(league.events.length);
   }
   function renderMatrix(league) {
